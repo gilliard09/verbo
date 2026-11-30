@@ -7,9 +7,7 @@ import { CHECKOUT_PLUS } from '../constants/checkout';
 // Campanha temporária: BLACK DAS BLACKS, válida até 30/11/2026.
 const CAMPANHA_VITALICIO_ATIVA = true;
 const CHECKOUT_VITALICIO = 'https://pay.cakto.com.br/mf6mvvs';
-const STORAGE_KEY = 'verbo-black-das-blacks-2026';
 const FIM_CAMPANHA = new Date('2026-12-01T00:00:00-03:00').getTime();
-const INTERVALO_DIARIO_MS = 24 * 60 * 60 * 1000;
 
 const calcularTempoRestante = () => {
   const diferenca = Math.max(0, FIM_CAMPANHA - Date.now());
@@ -63,33 +61,16 @@ const PlusVitalicioModal = ({ session, outroModalAberto = false }) => {
     const mostrarSeElegivel = () => {
       try {
         const agora = Date.now();
-        const chaveUsuario = `${STORAGE_KEY}-${session.user.id}`;
-        const estadoSalvo = JSON.parse(localStorage.getItem(chaveUsuario) || 'null');
 
-        // A campanha termina para todos em 30/11/2026, independentemente da primeira exibição.
+        // A campanha termina para todos em 30/11/2026 às 23h59.
+        // Enquanto estiver ativa, o pop-up aparece em toda abertura do aplicativo.
         if (agora >= FIM_CAMPANHA) {
           setAberto(false);
           return;
         }
 
-        // Exibe no máximo uma vez por dia, mesmo se o usuário fechar e navegar.
-        if (!estadoSalvo) {
-          localStorage.setItem(chaveUsuario, JSON.stringify({ inicio: agora, ultimaExibicao: agora }));
-          setAberto(true);
-          registrarEvento('exibido');
-          return;
-        }
-
-        if (!estadoSalvo.ultimaExibicao || agora - estadoSalvo.ultimaExibicao >= INTERVALO_DIARIO_MS) {
-          localStorage.setItem(chaveUsuario, JSON.stringify({
-            ...estadoSalvo,
-            ultimaExibicao: agora,
-          }));
-          setAberto(true);
-          registrarEvento('exibido');
-        } else {
-          setAberto(false);
-        }
+        setAberto(true);
+        registrarEvento('exibido');
       } catch {
         setAberto(true);
         registrarEvento('exibido');
