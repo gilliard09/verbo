@@ -620,30 +620,35 @@ const ReceitaCard = ({ receita }) => (
   </div>
 );
 
-// Split Fundador vs Plus — os dados já eram buscados pro cálculo de MR, só
-// faltava expor na UI.
+// Distribuição dos assinantes recorrentes por plano.
 const PlanosCard = ({ planos }) => {
-  const total = (planos.fundador + planos.plus) || 1;
-  const pctFundador = Math.round((planos.fundador/total)*100);
-  const pctPlus = 100 - pctFundador;
+  const total = (planos.fundador + planos.essencial + planos.plus) || 1;
+  const pctFundador = (planos.fundador / total) * 100;
+  const pctEssencial = (planos.essencial / total) * 100;
+  const pctPlus = Math.max(0, 100 - pctFundador - pctEssencial);
   return (
     <div className="bg-white/5 border border-white/10 p-5 rounded-[24px]">
       <div className="flex items-center gap-2 mb-3">
         <Award size={14} className="text-amber-400"/>
-        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Fundador vs Plus</span>
+        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Assinantes por plano</span>
       </div>
-      <div className="flex items-end gap-5 mb-3">
+      <div className="grid grid-cols-3 gap-2 mb-3">
         <div>
           <p className="text-2xl font-black text-amber-400">{planos.fundador}</p>
-          <p className="text-[8px] text-slate-500 uppercase font-bold">Fundador · R$9,90</p>
+          <p className="text-[8px] text-slate-500 uppercase font-bold">Fundador · R$ 9,90</p>
+        </div>
+        <div>
+          <p className="text-2xl font-black text-emerald-400">{planos.essencial}</p>
+          <p className="text-[8px] text-slate-500 uppercase font-bold">Essencial · R$ 19,90</p>
         </div>
         <div>
           <p className="text-2xl font-black text-purple-400">{planos.plus}</p>
-          <p className="text-[8px] text-slate-500 uppercase font-bold">Plus · R$47</p>
+          <p className="text-[8px] text-slate-500 uppercase font-bold">Plus · R$ 47</p>
         </div>
       </div>
       <div className="h-2 rounded-full overflow-hidden flex bg-white/5">
         <div className="h-full bg-amber-400" style={{width:`${pctFundador}%`}}/>
+        <div className="h-full bg-emerald-400" style={{width:`${pctEssencial}%`}}/>
         <div className="h-full bg-purple-400" style={{width:`${pctPlus}%`}}/>
       </div>
     </div>
@@ -692,7 +697,7 @@ const AdminDashboard = () => {
   const [retencao, setRetencao] = useState({dau:0,wau:0});
   const [usoPorRecurso, setUsoPorRecurso] = useState({});
   const [receita, setReceita] = useState({mr:0,ticketMedio:0,ltv:0,churn:null});
-  const [planos, setPlanos] = useState({fundador:0,plus:0});
+  const [planos, setPlanos] = useState({fundador:0,essencial:0,plus:0});
   const [vitalicio, setVitalicio] = useState({quantidade:0, receita:0});
   const [relatorioPopups, setRelatorioPopups] = useState([]);
   const [metas, setMetas] = useState(()=>{try{const s=JSON.parse(localStorage.getItem('verbo_admin_metas')||'{}');return{usuarios:s.usuarios??50,sermoes:s.sermoes??100,assinaturas:s.assinaturas??50,sermoesDiarios:s.sermoesDiarios??14};}catch{return{usuarios:50,sermoes:100,assinaturas:50,sermoesDiarios:14};}});
@@ -776,7 +781,7 @@ const AdminDashboard = () => {
     const { data } = await supabase
       .from('profiles')
       .select('id,full_name,email,plano,plano_atualizado_em,created_at')
-      .in('plano', ['fundador', 'plus'])
+      .in('plano', ['fundador', 'essencial', 'plus'])
       .order('plano_atualizado_em', { ascending: false })
       .limit(8);
     if (data) setMatriculasRecentes(data);
@@ -964,16 +969,17 @@ const AdminDashboard = () => {
 
       const [
         {count:usuarios},{count:sermoes},{count:assinaturas},{count:progresso},
-        {count:totalAulas},{count:totalFundadores},{count:totalPlus},
+        {count:totalAulas},{count:totalFundadores},{count:totalEssencial},{count:totalPlus},
         {data:eventosHoje},{data:eventosSemana},{data:eventosUso},
         vercelRes,
       ] = await Promise.all([
         supabase.from('profiles').select('*',{count:'exact',head:true}),
         supabase.from('sermoes').select('*',{count:'exact',head:true}),
-        supabase.from('profiles').select('*',{count:'exact',head:true}).in('plano',['fundador','plus']),
+        supabase.from('profiles').select('*',{count:'exact',head:true}).in('plano',['fundador','essencial','plus']),
         supabase.from('progresso_aulas').select('*',{count:'exact',head:true}),
         supabase.from('aulas').select('*',{count:'exact',head:true}),
         supabase.from('profiles').select('*',{count:'exact',head:true}).eq('plano','fundador'),
+        supabase.from('profiles').select('*',{count:'exact',head:true}).eq('plano','essencial'),
         supabase.from('profiles').select('*',{count:'exact',head:true}).eq('plano','plus'),
         supabase.from('events').select('user_id').gte('created_at',`${hoje.toISOString().split('T')[0]}T00:00:00`).not('user_id','is',null),
         supabase.from('events').select('user_id').gte('created_at',seteDiasAtras.toISOString()).not('user_id','is',null),
@@ -1001,13 +1007,13 @@ const AdminDashboard = () => {
       // Perfis Plus que também têm venda vitalícia não entram na receita recorrente.
       const totalPlusRecorrente = Math.max(0, (totalPlus || 0) - idsVitalicios.size);
       const totalAssinaturasRecorrentes = Math.max(0, (assinaturas || 0) - idsVitalicios.size);
-      const mr = ((totalFundadores||0)*9.90)+(totalPlusRecorrente*47);
+      const mr = ((totalFundadores||0)*9.90)+((totalEssencial||0)*19.90)+(totalPlusRecorrente*47);
       const taxaConclusao = assinaturas>0&&totalAulas>0?Math.round((progresso/(assinaturas*totalAulas))*100):0;
       const novoStats = {totalUsuarios:usuarios||0,totalSermoes:sermoes||0,totalAssinaturas:totalAssinaturasRecorrentes,totalProgresso:progresso||0,taxaConclusao:Math.min(taxaConclusao,100),mr,loadingStats:false};
       setStats(novoStats);
       setMetas(m=>{verificarMetas(novoStats,m);return m;});
 
-      setPlanos({fundador: totalFundadores||0, plus: totalPlusRecorrente});
+      setPlanos({fundador: totalFundadores||0, essencial: totalEssencial||0, plus: totalPlusRecorrente});
 
       // Origem informada no pop-up de aquisição, armazenada em profiles.acquisition_source.
       const { data: perfisOrigem, error: erroOrigem } = await supabase
@@ -1417,7 +1423,7 @@ const AdminDashboard = () => {
               <p className="text-[9px] text-slate-500 mt-3">Não incluída na receita recorrente mensal.</p>
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-[32px] overflow-hidden"><div className="p-6 border-b border-white/5 flex items-center justify-between"><h4 className="text-white font-bold text-sm flex items-center gap-2"><UserCheck size={16} className="text-orange-400"/>Assinantes Recentes</h4><span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{matriculasRecentes.length} registros</span></div><div className="divide-y divide-white/5">{matriculasRecentes.length===0?<p className="p-6 text-center text-slate-500 text-xs">Nenhum assinante ainda.</p>:matriculasRecentes.map((m,i)=>(<div key={i} className="flex items-center justify-between px-6 py-4 hover:bg-white/5 transition-colors"><div className="flex items-center gap-3"><div className="w-9 h-9 bg-purple-500/20 rounded-2xl flex items-center justify-center shrink-0"><span className="text-[10px] font-black text-purple-400">{(m.full_name||m.email||'?')[0].toUpperCase()}</span></div><div><p className="text-xs font-bold text-white">{m.full_name||m.email||'Usuário'}</p><span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${m.plano==='plus'?'bg-purple-500/20 text-purple-400':'bg-amber-500/20 text-amber-400'}`}>{m.plano}</span></div></div><span className="text-[9px] font-black text-slate-500 uppercase">{new Date(m.plano_atualizado_em||m.created_at).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</span></div>))}</div></div>
+            <div className="bg-white/5 border border-white/10 rounded-[32px] overflow-hidden"><div className="p-6 border-b border-white/5 flex items-center justify-between"><h4 className="text-white font-bold text-sm flex items-center gap-2"><UserCheck size={16} className="text-orange-400"/>Assinantes Recentes</h4><span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{matriculasRecentes.length} registros</span></div><div className="divide-y divide-white/5">{matriculasRecentes.length===0?<p className="p-6 text-center text-slate-500 text-xs">Nenhum assinante ainda.</p>:matriculasRecentes.map((m,i)=>(<div key={i} className="flex items-center justify-between px-6 py-4 hover:bg-white/5 transition-colors"><div className="flex items-center gap-3"><div className="w-9 h-9 bg-purple-500/20 rounded-2xl flex items-center justify-center shrink-0"><span className="text-[10px] font-black text-purple-400">{(m.full_name||m.email||'?')[0].toUpperCase()}</span></div><div><p className="text-xs font-bold text-white">{m.full_name||m.email||'Usuário'}</p><span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${m.plano==='plus'?'bg-purple-500/20 text-purple-400':m.plano==='essencial'?'bg-emerald-500/20 text-emerald-400':'bg-amber-500/20 text-amber-400'}`}>{m.plano}</span></div></div><span className="text-[9px] font-black text-slate-500 uppercase">{new Date(m.plano_atualizado_em||m.created_at).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</span></div>))}</div></div>
           </div>
         )}
 
