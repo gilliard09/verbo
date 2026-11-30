@@ -109,7 +109,7 @@ const PlusVitalicioModal = ({ session, outroModalAberto = false }) => {
   };
 
   const fecharOfertaMensal = () => {
-    registrarEvento('dispensou_oferta_mensal');
+    registrarEvento('dispensou');
     setOfertaMensalAberta(false);
   };
 
