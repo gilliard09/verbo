@@ -51,7 +51,7 @@ const PlusVitalicioModal = ({ session, outroModalAberto = false }) => {
       return undefined;
     }
 
-    // A oferta é apenas para usuários Gratuito e Fundador.
+    // A oferta é exibida para usuários Gratuito, Fundador e Essencial.
     if (!['gratuito', 'fundador', 'essencial'].includes(plano)) {
       setAberto(false);
       return undefined;
