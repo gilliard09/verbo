@@ -9,7 +9,7 @@ const corsHeaders = {
 const PRODUTO_PLUS = Deno.env.get('CAKTO_PRODUTO_PLUS_ID') ?? ''
 const PRODUTO_ESSENCIAL = Deno.env.get('CAKTO_PRODUTO_ESSENCIAL_ID') ?? '4e2c36c0-586e-4475-8e12-b7c8b2435cee'
 const PRODUTO_FUNDADOR = Deno.env.get('CAKTO_PRODUTO_FUNDADOR_ID') ?? ''
-const PRODUTO_VITALICIO = Deno.env.get('CAKTO_PRODUTO_VITALICIO_ID') ?? ''
+const PRODUTO_VITALICIO = (Deno.env.get('CAKTO_PRODUTO_VITALICIO_ID') ?? '').trim() || '12cee1e9-8cca-4e0b-a562-c59624409ef7'
 const CAKTO_SECRET = Deno.env.get('CAKTO_WEBHOOK_SECRET') ?? ''
 
 // ID da oferta presente no checkout vitalício publicado no app.
