@@ -1360,9 +1360,6 @@ const AdminDashboard = () => {
             <CampanhaModalAnalytics />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white/5 border border-white/10 p-7 rounded-[32px]">
                 <h4 className="text-white font-bold text-sm mb-5 flex items-center gap-2"><PenTool size={16} className="text-purple-400"/>Sermões — 7 dias</h4>
                 <div className="h-36 flex items-end gap-2">
