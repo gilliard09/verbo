@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../supabaseClient';
+import CampanhaModalAnalytics from '../components/CampanhaModalAnalytics';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus, Database, Loader2, Image as ImageIcon, ShoppingCart,
@@ -1354,6 +1355,11 @@ const AdminDashboard = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <OrigemAquisicaoCard origens={origensAquisicao}/>
               <FunilUpgradeCard relatorio={relatorioPopups}/>
+            </div>
+
+            <CampanhaModalAnalytics />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
