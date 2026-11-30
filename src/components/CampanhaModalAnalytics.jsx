@@ -62,7 +62,7 @@ export default function CampanhaModalAnalytics() {
       const vendasApoiadas = compras.filter(c => {
         if (c.status !== 'approved' || !c.user_id || !c.paid_at) return false;
         const pagoEm = new Date(c.paid_at).getTime();
-        return cliques.some(e => e.user_id === c.user_id && new Date(e.criado_em).getTime() <= pagoEm && new Date(e.criado_em).getTime() >= pagoEm - 7 * 86400000);
+        return cliques.some(e => e.user_id === c.user_id && new Date(e.criado_em).getTime() <= pagoEm && new Date(e.criado_em).getTime() >= pagoEm - 30 * 86400000);
       });
       vendasApoiadas.forEach(v => compradoresComClique.add(v.user_id));
 
@@ -137,7 +137,7 @@ export default function CampanhaModalAnalytics() {
               <p className="mt-1 text-[10px] text-slate-400">Somente compras com popup_variant identificado como Black das Blacks.</p>
             </div>
             <div className="rounded-2xl border border-sky-400/20 bg-sky-400/[0.05] p-4">
-              <div className="flex items-center gap-2 text-sky-300 mb-2"><DollarSign size={15}/><span className="text-[9px] font-black uppercase tracking-widest">Compras após clique (janela de 7 dias)</span></div>
+              <div className="flex items-center gap-2 text-sky-300 mb-2"><DollarSign size={15}/><span className="text-[9px] font-black uppercase tracking-widest">Compras após clique (janela de 30 dias)</span></div>
               <p className="text-2xl font-black text-white">{numero(dados.vendasApoiadas)} · {moeda(dados.receitaApoiada)}</p>
               <p className="mt-1 text-[10px] text-slate-400">Associação pelo mesmo usuário e clique anterior; indicador assistido, não atribuição causal.</p>
             </div>
