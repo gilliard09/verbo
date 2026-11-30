@@ -194,17 +194,17 @@ const PlusVitalicioModal = ({ session, outroModalAberto = false }) => {
             <Hourglass size={22} />
           </div>
           <p className="relative text-[10px] font-black uppercase tracking-[0.22em] text-orange-300">
-            BLACK FRIDAY VERBO · ÚLTIMA SEMANA
+            BLACK FRIDAY VERBO · ÚLTIMO DIA
           </p>
           <h2 id="plus-vitalicio-title" className="relative mt-1.5 text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
-            A ÚLTIMA CHANCE<br /><span className="text-orange-400">É AGORA.</span>
+            ÚLTIMO DIA<br /><span className="text-orange-400">DA BLACK.</span>
           </h2>
           <p className="relative mx-auto mt-2 max-w-xs text-xs leading-relaxed text-white/75 sm:text-sm">
-            O acesso Plus Vitalício por R$ 97 termina em 30 de novembro.
+            Hoje é a última oportunidade de garantir o Plus Vitalício por apenas R$ 97. À meia-noite, a oferta termina.
           </p>
           <div className="relative mt-4 rounded-xl border border-orange-400/30 bg-black/35 px-3 py-3">
             <div className="mb-2 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-orange-200">
-              <Clock3 size={13} /> A oferta termina em 30/11/2026 às 23h59
+              <Clock3 size={13} /> A oferta termina hoje, 30/11, às 23h59
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {[
