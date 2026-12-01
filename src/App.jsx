@@ -223,20 +223,86 @@ function App() {
       else if (supported) console.info('[Offline] Navegador não concedeu armazenamento persistente.');
     });
 
-    // O landing page não depende da autenticação. A sessão é verificada
-    // em segundo plano para não bloquear o primeiro paint.
+    // Atualiza o PWA automaticamente sem apagar os dados offline do usuário.
+    // O IndexedDB (sermões e fila de sincronização) nunca é limpo neste fluxo.
     if ('serviceWorker' in navigator) {
-      const registrarSW = () => {
-        navigator.serviceWorker.register('/sw.js')
-          .then(reg => console.log('SW registrado:', reg.scope))
-          .catch(err => console.error('Falha SW:', err));
+      let registration;
+      let reloadAfterUpdate = false;
+      let hadController = Boolean(navigator.serviceWorker.controller);
+      let updateInterval;
+
+      const handleControllerChange = () => {
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
+
+        if (reloadAfterUpdate) {
+          reloadAfterUpdate = false;
+          window.location.reload();
+        }
+      };
+
+      const checkForUpdates = async () => {
+        if (!registration || document.visibilityState !== 'visible') return;
+
+        try {
+          await registration.update();
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            reloadAfterUpdate = true;
+            registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        } catch (error) {
+          console.warn('[PWA] Não foi possível verificar atualizações agora:', error);
+        }
+      };
+
+      const registerServiceWorker = async () => {
+        try {
+          registration = await navigator.serviceWorker.register('/sw.js', {
+            updateViaCache: 'none',
+          });
+
+          navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+
+          registration.addEventListener('updatefound', () => {
+            const installingWorker = registration.installing;
+            if (!installingWorker) return;
+
+            installingWorker.addEventListener('statechange', () => {
+              if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                reloadAfterUpdate = true;
+                if (registration.waiting) {
+                  registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+              }
+            });
+          });
+
+          // Verifica no primeiro acesso e sempre que o aluno retorna ao app.
+          await checkForUpdates();
+          updateInterval = window.setInterval(checkForUpdates, 60 * 60 * 1000);
+          document.addEventListener('visibilitychange', checkForUpdates);
+          window.addEventListener('focus', checkForUpdates);
+        } catch (error) {
+          console.error('[PWA] Falha ao registrar/atualizar o Service Worker:', error);
+        }
       };
 
       if (document.readyState === 'complete') {
-        registrarSW();
+        registerServiceWorker();
       } else {
-        window.addEventListener('load', registrarSW, { once: true });
+        window.addEventListener('load', registerServiceWorker, { once: true });
       }
+
+      // Limpa apenas os listeners/timers desta instância do componente.
+      // O registro do Service Worker permanece ativo no navegador.
+      window.addEventListener('beforeunload', () => {
+        if (updateInterval) window.clearInterval(updateInterval);
+        document.removeEventListener('visibilitychange', checkForUpdates);
+        window.removeEventListener('focus', checkForUpdates);
+        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      }, { once: true });
     }
 
     let mounted = true;
