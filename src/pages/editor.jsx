@@ -22,6 +22,12 @@ import { importarArquivoSermao } from '../lib/importarSermao';
 const PALAVRAS_POR_MINUTO = 120;
 const RASCUNHO_KEY  = (id) => `verbo_rascunho_${id  || 'novo'}`;
 const HISTORICO_KEY = (id) => `verbo_historico_${id || 'novo'}`;
+const isLimiteSermaoError = (error) => {
+  const message = String(error?.message || error?.details || error?.hint || '').toLowerCase();
+  return message.includes('limite de 3 sermões') ||
+    (message.includes('limite') && message.includes('plano gratuito'));
+};
+
 
 // ── Conteúdo dos modais de upgrade por degrau (usuários gratuitos) ────────────
 // A mensagem escala em intensidade conforme o número de sermões criados:
@@ -846,8 +852,33 @@ Oração:`
 
           setTimeout(() => navigate('/'), 1200);
         }
-      } catch {
-        // Rede indisponível — salva offline abaixo
+      } catch (error) {
+        // Rejeição de negócio não é falha de conexão: não enfileira uma
+        // criação que o servidor já informou que não pode ser aceita.
+        if (isLimiteSermaoError(error)) {
+          const rascunho = { titulo, conteudo, referencia, savedAt: new Date().toISOString() };
+          try {
+            if (draftKeyRef.current) {
+              await upsertRascunhoLocal({
+                draft_id: draftKeyRef.current,
+                user_id: user.id,
+                sermon_id: id || null,
+                ...rascunho,
+              });
+            }
+            localStorage.setItem(RASCUNHO_KEY(id), JSON.stringify(rascunho));
+          } catch (persistError) {
+            console.warn('[Verbo Editor] Não foi possível preservar o rascunho após o limite:', persistError);
+          }
+          setModalUpgrade({ aberto: true, tipo: 'degrau', degrau: 3 });
+          logEventoModal('exibido', 'limite_atingido');
+          mostrarToast('Você já utilizou seus 3 sermões gratuitos.', 'erro');
+          return;
+        }
+        // Somente falhas de rede/indisponibilidade seguem para o salvamento offline.
+        if (error?.status && error.status < 500 && error.status !== 408 && error.status !== 429) {
+          throw error;
+        }
       }
 
       if (!salvouOnline) {
