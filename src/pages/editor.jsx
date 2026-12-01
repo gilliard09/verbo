@@ -870,7 +870,7 @@ Oração:`
           } catch (persistError) {
             console.warn('[Verbo Editor] Não foi possível preservar o rascunho após o limite:', persistError);
           }
-          setModalUpgrade({ aberto: true, tipo: 'degrau', degrau: 3 });
+          setModalUpgrade({ aberto: true, tipo: 'degrau', degrau: 3, motivo: 'limite' });
           logEventoModal('exibido', 'degrau_3');
           mostrarToast('Você já utilizou seus 3 sermões gratuitos.', 'erro');
           return;
@@ -1047,8 +1047,9 @@ Oração:`
         estado={modalUpgrade}
         onFechar={() => {
           logEventoModal('dispensou', varianteModalAtual);
-          setModalUpgrade({ aberto: false, tipo: null, degrau: null });
-          navigate('/');
+          const manterNoEditor = modalUpgrade.motivo === 'limite';
+          setModalUpgrade({ aberto: false, tipo: null, degrau: null, motivo: null });
+          if (!manterNoEditor) navigate('/');
         }}
         onVerPlanos={() => {
           logEventoModal('clicou_plus', varianteModalAtual);
