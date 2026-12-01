@@ -53,7 +53,14 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
       }
     };
     const timer = window.setTimeout(() => { if (!cancelado) mostrar(); }, 10000);
-    return () => { cancelado = true; window.clearTimeout(timer); };
+    let expiryTimer;
+    const verificarFim = () => {
+      const restante = FIM_CAMPANHA - Date.now();
+      if (restante <= 0) setAberto(false);
+      else expiryTimer = window.setTimeout(verificarFim, Math.min(restante, 24 * 60 * 60 * 1000));
+    };
+    verificarFim();
+    return () => { cancelado = true; window.clearTimeout(timer); window.clearTimeout(expiryTimer); };
   }, [session?.user?.id, plano, loading, outroModalAberto]);
 
   const fechar = () => {
