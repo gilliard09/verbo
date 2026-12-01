@@ -71,8 +71,13 @@ export default function LpExclusivo() {
   const checkouts = CHECKOUTS(campanhaAtiva);
 
   useEffect(() => {
-    const tempoAteFim = new Date('2027-01-01T00:00:00-03:00').getTime() - Date.now();
-    const timer = window.setTimeout(() => setCampanhaAtiva(false), Math.max(0, tempoAteFim));
+    let timer;
+    const verificarFim = () => {
+      const restante = new Date('2027-01-01T00:00:00-03:00').getTime() - Date.now();
+      if (restante <= 0) setCampanhaAtiva(false);
+      else timer = window.setTimeout(verificarFim, Math.min(restante, 24 * 60 * 60 * 1000));
+    };
+    verificarFim();
     return () => window.clearTimeout(timer);
   }, []);
   return (
