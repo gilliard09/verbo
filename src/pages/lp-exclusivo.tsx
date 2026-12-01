@@ -258,7 +258,7 @@ export default function LpExclusivo() {
 
               <article className="relative flex flex-col rounded-3xl border-2 border-[#6D28D9] bg-white p-7 shadow-lg shadow-violet-900/10 sm:p-8">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#6D28D9] px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Melhor custo-benefício</div>
-                <p className="mt-2 text-xs font-extrabold uppercase tracking-[.15em] text-[#6D28D9]">12 meses de acesso</p>
+                <p className="mt-2 text-xs font-extrabold uppercase tracking-[.15em] text-[#6D28D9]">{CAMPANHA_DEZEMBRO_ATIVA ? "12 meses de acesso · oferta até 31/12" : "12 meses de acesso"}</p>
                 <h3 className="mt-3 text-2xl font-black">Plus Anual</h3>
                 <p className="mt-4 flex items-baseline gap-1"><span className="text-sm font-bold text-slate-400 line-through">R$ 197</span><span className="text-4xl font-black tracking-tight">R$ 147</span><span className="text-sm text-slate-500">/ano</span></p>
                 <p className="mt-1 text-xs font-semibold text-emerald-700">Oferta de dezembro · equivale a R$ 12,25 por mês</p>
