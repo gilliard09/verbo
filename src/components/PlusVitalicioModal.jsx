@@ -3,10 +3,10 @@ import { X, Zap, CheckCircle2, ShieldCheck, GraduationCap } from 'lucide-react';
 import { usePlano } from '../hooks/usePlano';
 import { supabase } from '../supabaseClient';
 
-const CAMPANHA_ATIVA = false;
+const CAMPANHA_ATIVA = true;
 const FIM_CAMPANHA = new Date('2027-01-01T00:00:00-03:00').getTime();
-const CHECKOUT_ANUAL = 'https://pay.cakto.com.br/c8f54qd';
-const CHECKOUT_VITALICIO = 'https://pay.cakto.com.br/3yyzu7n';
+const CHECKOUT_ANUAL = 'https://pay.cakto.com.br/3yyzu7n_1397670';
+const CHECKOUT_VITALICIO = 'https://pay.cakto.com.br/c8f54qd_1397664';
 const STORAGE_KEY = 'verbo-campanha-dezembro-2026';
 const INTERVALO_DIARIO_MS = 24 * 60 * 60 * 1000;
 
