@@ -7,7 +7,8 @@ const CACHE_NAME = 'verbo-app-shell-v3';
 const PRECACHE_ENTRIES = self.__WB_MANIFEST || [];
 const PRECACHE_URLS = [...new Set(PRECACHE_ENTRIES
   .map((entry) => typeof entry === 'string' ? entry : entry.url)
-  .filter(Boolean))];
+  .filter(Boolean)
+  .map((url) => new URL(url, self.location.origin).href))];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
