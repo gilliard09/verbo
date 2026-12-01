@@ -1,16 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight, Check, ChevronDown, CirclePlay, BookOpen,
   PenTool, Mic2, Wifi, GraduationCap, Star, Quote, Sparkles
 } from 'lucide-react';
 
-const CAMPANHA_DEZEMBRO_ATIVA = Date.now() < new Date('2027-01-01T00:00:00-03:00').getTime();
-
-const CHECKOUTS = {
+const CHECKOUTS = (campanhaAtiva) => ({
   essencial: 'https://pay.cakto.com.br/c8fyhqn_920183',
   plus: 'https://pay.cakto.com.br/ykwdiud_920168',
-  anual: CAMPANHA_DEZEMBRO_ATIVA ? 'https://pay.cakto.com.br/c8f54qd' : 'https://pay.cakto.com.br/s9tdarf_1199602',
-  vitalicio: CAMPANHA_DEZEMBRO_ATIVA ? 'https://pay.cakto.com.br/3yyzu7n' : 'https://pay.cakto.com.br/zeegt89_920646',
+  anual: campanhaAtiva ? 'https://pay.cakto.com.br/c8f54qd' : 'https://pay.cakto.com.br/s9tdarf_1199602',
+  vitalicio: campanhaAtiva ? 'https://pay.cakto.com.br/3yyzu7n' : 'https://pay.cakto.com.br/zeegt89_920646',
 };
 
 const DEPOIMENTOS = [
@@ -40,8 +38,8 @@ const FAQS = [
   ['O que está incluído em cada plano?', 'Os limites e recursos variam conforme o plano. Confira as condições apresentadas no checkout antes de concluir a compra.'],
   ['Como funciona o plano Essencial?', 'O Essencial custa R$ 19,90 por mês e inclui até 20 sermões salvos e recursos intermediários. A cobrança é recorrente conforme as condições informadas no checkout da Cakto.'],
   ['Existe um plano gratuito?', 'Sim. Você pode começar sem pagar nada e usar os recursos disponíveis no plano Gratuito. Se precisar de mais recursos, pode fazer upgrade a qualquer momento.'],
-  ['Como funciona o plano anual?', CAMPANHA_DEZEMBRO_ATIVA ? 'Durante dezembro de 2026, o Plus Anual custa R$ 147 por 12 meses. Essa condição termina em 31/12/2026. A partir de 01/01/2027, o preço regular volta a ser R$ 197.' : 'O Plus Anual custa R$ 197 por 12 meses. O pagamento e as condições de parcelamento são apresentados no checkout da Cakto.'],
-  ['Como funciona o Vitalício?', CAMPANHA_DEZEMBRO_ATIVA ? 'Durante dezembro de 2026, o Plus Vitalício custa R$ 197 em pagamento único. Essa condição termina em 31/12/2026. A partir de 01/01/2027, o preço regular volta a ser R$ 297.' : 'O Plus Vitalício custa R$ 297 em pagamento único e dá acesso ao plano Plus por toda a vida útil da plataforma.'],
+  ['Como funciona o plano anual?', campanhaAtiva ? 'Durante dezembro de 2026, o Plus Anual custa R$ 147 por 12 meses. Essa condição termina em 31/12/2026. A partir de 01/01/2027, o preço regular volta a ser R$ 197.' : 'O Plus Anual custa R$ 197 por 12 meses. O pagamento e as condições de parcelamento são apresentados no checkout da Cakto.'],
+  ['Como funciona o Vitalício?', campanhaAtiva ? 'Durante dezembro de 2026, o Plus Vitalício custa R$ 197 em pagamento único. Essa condição termina em 31/12/2026. A partir de 01/01/2027, o preço regular volta a ser R$ 297.' : 'O Plus Vitalício custa R$ 297 em pagamento único e dá acesso ao plano Plus por toda a vida útil da plataforma.'],
   ['Posso cancelar uma assinatura?', 'Para as condições de cancelamento, reembolso e cobrança, consulte os termos apresentados no checkout e as políticas aplicáveis à sua compra.'],
 ];
 
@@ -69,10 +67,18 @@ function Faq({ question, answer }) {
 
 export default function LpExclusivo() {
   const [videoAberto, setVideoAberto] = useState(false);
+  const [campanhaAtiva, setCampanhaAtiva] = useState(() => Date.now() < new Date('2027-01-01T00:00:00-03:00').getTime());
+  const checkouts = CHECKOUTS(campanhaAtiva);
+
+  useEffect(() => {
+    const tempoAteFim = new Date('2027-01-01T00:00:00-03:00').getTime() - Date.now();
+    const timer = window.setTimeout(() => setCampanhaAtiva(false), Math.max(0, tempoAteFim));
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <div className="min-h-screen overflow-hidden bg-white font-[Poppins,sans-serif] text-slate-900">
       <div className="bg-[#251044] px-4 py-2 text-center text-xs font-semibold tracking-wide text-white sm:text-sm">
-        {CAMPANHA_DEZEMBRO_ATIVA ? 'DEZEMBRO VERBO: Plus Anual por R$ 147 e Vitalício por R$ 197 até 31/12/2026' : 'Conheça o Verbo e escolha o plano que acompanha sua rotina de preparação'}
+        {campanhaAtiva ? 'DEZEMBRO VERBO: Plus Anual por R$ 147 e Vitalício por R$ 197 até 31/12/2026' : 'Conheça o Verbo e escolha o plano que acompanha sua rotina de preparação'}
       </div>
 
       <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
@@ -235,7 +241,7 @@ export default function LpExclusivo() {
                   'Assinatura mensal',
                   'Acesso ao curso Fundamentos da Pregação do Zero',
                 ].map(t => <li key={t} className="flex gap-2"><Check size={17} className="mt-0.5 shrink-0 text-emerald-600" />{t}</li>)}</ul>
-                <CheckoutButton href={CHECKOUTS.essencial} secondary className="mt-auto !border-slate-200 !bg-white !text-[#4C1D95] hover:!bg-violet-50">Assinar Essencial</CheckoutButton>
+                <CheckoutButton href={checkouts.essencial} secondary className="mt-auto !border-slate-200 !bg-white !text-[#4C1D95] hover:!bg-violet-50">Assinar Essencial</CheckoutButton>
               </article>
 
               <article className="relative flex flex-col rounded-3xl border-2 border-[#6D28D9] bg-white p-7 shadow-xl shadow-violet-900/10 sm:p-8 lg:-translate-y-2">
@@ -255,31 +261,31 @@ export default function LpExclusivo() {
                   'Sermões ilimitados',
                   'Comunidade de pregadores',
                 ].map(t => <li key={t} className="flex gap-2"><Check size={17} className="mt-0.5 shrink-0 text-emerald-600" />{t}</li>)}</ul>
-                <CheckoutButton href={CHECKOUTS.plus} secondary className="mt-auto !border-slate-200 !bg-white !text-[#4C1D95] hover:!bg-violet-50">Assinar mensal</CheckoutButton>
+                <CheckoutButton href={checkouts.plus} secondary className="mt-auto !border-slate-200 !bg-white !text-[#4C1D95] hover:!bg-violet-50">Assinar mensal</CheckoutButton>
               </article>
 
               <article className="relative flex flex-col rounded-3xl border-2 border-[#6D28D9] bg-white p-7 shadow-lg shadow-violet-900/10 sm:p-8">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#6D28D9] px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Melhor custo-benefício</div>
-                <p className="mt-2 text-xs font-extrabold uppercase tracking-[.15em] text-[#6D28D9]">{CAMPANHA_DEZEMBRO_ATIVA ? "12 meses de acesso · oferta até 31/12" : "12 meses de acesso"}</p>
+                <p className="mt-2 text-xs font-extrabold uppercase tracking-[.15em] text-[#6D28D9]">{campanhaAtiva ? "12 meses de acesso · oferta até 31/12" : "12 meses de acesso"}</p>
                 <h3 className="mt-3 text-2xl font-black">Plus Anual</h3>
-                <p className="mt-4 flex items-baseline gap-1">{CAMPANHA_DEZEMBRO_ATIVA && <span className="text-sm font-bold text-slate-400 line-through">R$ 197</span>}<span className="text-4xl font-black tracking-tight">{CAMPANHA_DEZEMBRO_ATIVA ? 'R$ 147' : 'R$ 197'}</span><span className="text-sm text-slate-500">/ano</span></p>
-                <p className="mt-1 text-xs font-semibold text-emerald-700">{CAMPANHA_DEZEMBRO_ATIVA ? 'Oferta de dezembro · equivale a R$ 12,25 por mês' : 'Equivale a R$ 16,42 por mês'}</p>
+                <p className="mt-4 flex items-baseline gap-1">{campanhaAtiva && <span className="text-sm font-bold text-slate-400 line-through">R$ 197</span>}<span className="text-4xl font-black tracking-tight">{campanhaAtiva ? 'R$ 147' : 'R$ 197'}</span><span className="text-sm text-slate-500">/ano</span></p>
+                <p className="mt-1 text-xs font-semibold text-emerald-700">{campanhaAtiva ? 'Oferta de dezembro · equivale a R$ 12,25 por mês' : 'Equivale a R$ 16,42 por mês'}</p>
                 <p className="mt-4 min-h-12 text-sm leading-6 text-slate-600">Doze meses de acesso completo ao Plus.</p>
                 <ul className="my-7 space-y-3 text-sm text-slate-700">{['Todos os recursos do Plus', 'Academia Verbo completa', 'Sermões ilimitados', 'Pagamento anual, sem cobrança mensal'].map(t => <li key={t} className="flex gap-2"><Check size={17} className="mt-0.5 shrink-0 text-emerald-600" />{t}</li>)}</ul>
-                <CheckoutButton href={CHECKOUTS.anual} className="mt-auto">Assinar Plus Anual</CheckoutButton>
+                <CheckoutButton href={checkouts.anual} className="mt-auto">Assinar Plus Anual</CheckoutButton>
               </article>
 
               <article className="flex flex-col rounded-3xl border border-orange-200 bg-[#241435] p-7 text-white shadow-sm sm:p-8">
                 <div className="mb-4 inline-flex items-center gap-2 self-start rounded-full bg-orange-400/15 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-orange-200">Acesso permanente</div>
                 <h3 className="text-2xl font-black">Vitalício</h3>
-                <div className="mt-4">{CAMPANHA_DEZEMBRO_ATIVA && <p className="text-sm font-bold text-white/45 line-through">R$ 297</p>}<p className="text-4xl font-black tracking-tight">{CAMPANHA_DEZEMBRO_ATIVA ? 'R$ 197' : 'R$ 297'}</p><p className="mt-1 text-sm text-white/60">{CAMPANHA_DEZEMBRO_ATIVA ? 'pagamento único · oferta até 31/12' : 'pagamento único'}</p></div>
+                <div className="mt-4">{campanhaAtiva && <p className="text-sm font-bold text-white/45 line-through">R$ 297</p>}<p className="text-4xl font-black tracking-tight">{campanhaAtiva ? 'R$ 197' : 'R$ 297'}</p><p className="mt-1 text-sm text-white/60">{campanhaAtiva ? 'pagamento único · oferta até 31/12' : 'pagamento único'}</p></div>
                 <p className="mt-4 min-h-12 text-sm leading-6 text-white/70">Pague uma única vez e tenha acesso ao plano Plus para sempre, sem mensalidade.</p>
                 <ul className="my-7 space-y-3 text-sm text-white/85">{['Acesso ao Plus para sempre', 'Pagamento à vista ou parcelado', 'Sem mensalidade recorrente'].map(t => <li key={t} className="flex gap-2"><Check size={17} className="mt-0.5 shrink-0 text-orange-300" />{t}</li>)}</ul>
-                <CheckoutButton href={CHECKOUTS.vitalicio} className="mt-auto">Ver oferta Vitalícia</CheckoutButton>
+                <CheckoutButton href={checkouts.vitalicio} className="mt-auto">Ver oferta Vitalícia</CheckoutButton>
                 <p className="mt-3 text-center text-[11px] leading-5 text-white/45">Acesso Plus vitalício mediante pagamento único.</p>
               </article>
             </div>
-            <p className="mx-auto mt-7 max-w-3xl text-center text-xs leading-6 text-slate-500">{CAMPANHA_DEZEMBRO_ATIVA ? 'Condição especial de dezembro válida até 31/12/2026: Plus Anual por R$ 147 (regular R$ 197) e Plus Vitalício por R$ 197 (regular R$ 297). Em 01/01/2027, os preços regulares voltam a vigorar.' : 'Preços regulares: Plus Anual R$ 197/ano e Plus Vitalício R$ 297 em pagamento único.'} O Essencial custa R$ 19,90/mês e o Plus mensal custa R$ 47/mês.</p>
+            <p className="mx-auto mt-7 max-w-3xl text-center text-xs leading-6 text-slate-500">{campanhaAtiva ? 'Condição especial de dezembro válida até 31/12/2026: Plus Anual por R$ 147 (regular R$ 197) e Plus Vitalício por R$ 197 (regular R$ 297). Em 01/01/2027, os preços regulares voltam a vigorar.' : 'Preços regulares: Plus Anual R$ 197/ano e Plus Vitalício R$ 297 em pagamento único.'} O Essencial custa R$ 19,90/mês e o Plus mensal custa R$ 47/mês.</p>
           </div>
         </section>
 
