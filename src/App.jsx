@@ -84,6 +84,37 @@ const Navbar = ({ session, onOpenBiblia }) => {
 };
 
 // ─── Skeleton de carregamento: mantém a estrutura visual enquanto a rota abre ──
+
+class RouteErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('[Verbo] Falha ao carregar esta tela:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6">
+          <div className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-sm border border-slate-100">
+            <h1 className="text-xl font-bold text-slate-900 mb-2">Não foi possível abrir esta tela</h1>
+            <p className="text-sm leading-relaxed text-slate-500 mb-6">O Verbo encontrou uma falha ao carregar este conteúdo. Seus sermões e rascunhos locais permanecem preservados.</p>
+            <button type="button" onClick={() => window.location.reload()} className="w-full rounded-2xl bg-[#6D28D9] px-5 py-3.5 font-bold text-white">Recarregar Verbo</button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const LoadingScreen = () => (
   <div className="min-h-screen bg-[#F8F9FA] px-5 pt-10 animate-pulse" aria-label="Carregando conteúdo">
     <div className="mx-auto max-w-3xl space-y-7">
@@ -144,6 +175,7 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
     <div className="min-h-screen bg-[#FDFDFF]">
       <main className={session && !navbarEscondida ? "pb-24" : ""}>
         <div key={location.pathname} className="verbo-route-enter">
+        <RouteErrorBoundary>
         <Suspense fallback={<LoadingScreen />}>
           <Routes>
             <Route path="/" element={session ? <Dashboard /> : <LandingPage />} />
@@ -169,6 +201,7 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </RouteErrorBoundary>
         </div>
       </main>
 

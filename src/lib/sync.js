@@ -11,6 +11,12 @@ import {
 
 const SERMOES_CACHE = 20;
 let processamentoEmAndamento = null;
+function isLimitePlanoGratuito(error) {
+  const message = String(error?.message || error?.details || '').toLowerCase();
+  return message.includes('limite de 3 sermões') ||
+    (message.includes('limite') && message.includes('plano gratuito'));
+}
+
 
 export function gerarUuidRemoto() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -157,7 +163,25 @@ async function executarFila() {
         if (removida) sincronizados++;
       } catch (err) {
         console.warn(`[Verbo Sync] Falha ao processar op ${item.operacao}:`, err.message);
-        erros++;
+        // Limite de plano é uma rejeição permanente, não uma falha de rede.
+        // Retira apenas a operação impossível da fila e mantém o conteúdo local
+        // para que o usuário não perca o texto que escreveu offline.
+        if (item.operacao === 'create' && isLimitePlanoGratuito(err)) {
+          const removida = await dequeueOp(item.queue_id, item._queue_token);
+          if (removida) {
+            const local = await getSermaoLocal(item.local_id, session.user.id);
+            if (local) {
+              await upsertSermaoLocal({
+                ...local,
+                _synced: false,
+                _sync_blocked: true,
+                _sync_error: 'Limite de sermões do plano gratuito atingido.',
+              });
+            }
+          }
+        } else {
+          erros++;
+        }
       }
     }
   }
