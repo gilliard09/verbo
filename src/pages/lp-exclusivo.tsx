@@ -9,7 +9,7 @@ const CHECKOUTS = (campanhaAtiva) => ({
   plus: 'https://pay.cakto.com.br/ykwdiud_920168',
   anual: campanhaAtiva ? 'https://pay.cakto.com.br/c8f54qd' : 'https://pay.cakto.com.br/s9tdarf_1199602',
   vitalicio: campanhaAtiva ? 'https://pay.cakto.com.br/3yyzu7n' : 'https://pay.cakto.com.br/zeegt89_920646',
-};
+});
 
 const DEPOIMENTOS = [
   {
