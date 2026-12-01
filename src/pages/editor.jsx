@@ -871,7 +871,7 @@ Oração:`
             console.warn('[Verbo Editor] Não foi possível preservar o rascunho após o limite:', persistError);
           }
           setModalUpgrade({ aberto: true, tipo: 'degrau', degrau: 3 });
-          logEventoModal('exibido', 'limite_atingido');
+          logEventoModal('exibido', 'degrau_3');
           mostrarToast('Você já utilizou seus 3 sermões gratuitos.', 'erro');
           return;
         }
