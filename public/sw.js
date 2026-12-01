@@ -3,11 +3,11 @@
 // O cache local de sermões fica no IndexedDB; respostas autenticadas da API
 // Supabase nunca são armazenadas pelo Service Worker.
 
-const CACHE_NAME = 'verbo-app-shell-v2';
+const CACHE_NAME = 'verbo-app-shell-v3';
 const PRECACHE_ENTRIES = self.__WB_MANIFEST || [];
-const PRECACHE_URLS = PRECACHE_ENTRIES
+const PRECACHE_URLS = [...new Set(PRECACHE_ENTRIES
   .map((entry) => typeof entry === 'string' ? entry : entry.url)
-  .filter(Boolean);
+  .filter(Boolean))];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
