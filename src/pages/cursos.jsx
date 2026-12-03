@@ -162,9 +162,10 @@ const CursosNew = () => {
   };
 
   useEffect(() => {
+    if (loadingPlano) return;
     carregarDados();
     buscarUltimoVideo();
-  }, []);
+  }, [loadingPlano, temAcessoCurso]);
 
   const isShort = (titulo = '') => {
     const t = titulo.toLowerCase();
