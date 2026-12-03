@@ -68,7 +68,7 @@ const Login = () => {
           email: email.trim(),
           password,
           options: {
-            data: { full_name: nome }
+            data: { full_name: nome, ambassador_referral_code: localStorage.getItem('verbo_ambassador_ref') || null }
           }
         });
         if (error) throw error;
