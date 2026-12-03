@@ -24,7 +24,8 @@ const AdminAvaliacoes = lazy(() => import('./pages/adminavaliacoes'));
 const AdminDashboard = lazy(() => import('./pages/admindashboard'));
 const Upgrade = lazy(() => import('./pages/upgrade'));
 const Devocionais = lazy(() => import('./pages/devocionais'));
-const VerificarCertificado = lazy(() => import('./pages/verificar-certificado'));\nconst EmbaixadoresPage = lazy(() => import('./pages/embaixadores'));
+const VerificarCertificado = lazy(() => import('./pages/verificar-certificado'));
+const EmbaixadoresPage = lazy(() => import('./pages/embaixadores'));
 
 // --- COMPONENTES SÍNCRONOS (Precisam estar prontos na primeira render) ---
 import BibliaSidebar from './components/BibliaSidebar';
@@ -183,7 +184,10 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verificar" element={<VerificarCertificado />} />
             <Route path="/landing" element={<LandingPage />} />
-            <Route path="/lp-exclusivo" element={<LpExclusivo />} />\n            <Route path="/embaixadores" element={<EmbaixadoresPage />} />\n            <Route path="/embaixadores/painel" element={session ? <EmbaixadoresPage /> : <Navigate to="/login" replace />} />\n            <Route path="/admin/embaixadores" element={session ? <RotaAdmin><EmbaixadoresPage /></RotaAdmin> : <Navigate to="/login" replace />} />
+            <Route path="/lp-exclusivo" element={<LpExclusivo />} />
+            <Route path="/embaixadores" element={<EmbaixadoresPage />} />
+            <Route path="/embaixadores/painel" element={session ? <EmbaixadoresPage /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/embaixadores" element={session ? <RotaAdmin><EmbaixadoresPage /></RotaAdmin> : <Navigate to="/login" replace />} />
             <Route path="/cursos" element={session ? <Cursos /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId" element={session ? <Aulas /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId/avaliacao/:avaliacaoId" element={session ? <Avaliacao /> : <Navigate to="/login" replace />} />
