@@ -885,6 +885,7 @@ Oração:`
         }
 
         const falhaDeRede = (typeof navigator !== 'undefined' && navigator.onLine === false)
+          || [0, 502, 503, 504].includes(Number(error?.status))
           || error?.name === 'TypeError'
           || /failed to fetch|fetch failed|networkerror|load failed|network request failed/i.test(mensagemErro);
         if (!falhaDeRede) throw error;
