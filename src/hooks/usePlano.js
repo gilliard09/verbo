@@ -58,7 +58,7 @@ export function usePlano() {
   // Matrículas antigas não podem manter acesso a cursos exclusivos do Plus
   // após o usuário perder esse plano. Para cursos de outros níveis, a matrícula
   // continua funcionando como acesso individual.
-  const temAcessoCurso = (curso, temMatricula = false) => {
+  const temAcessoCurso = useCallback((curso, temMatricula = false) => {
     if (!curso) return false;
     if (curso.plano_minimo === 'plus') return isPlus;
     if (isPlus) return true;
@@ -66,7 +66,7 @@ export function usePlano() {
       return !curso.plano_minimo || ['essencial', 'fundador'].includes(curso.plano_minimo);
     }
     return Boolean(temMatricula);
-  };
+  }, [isPlus, isEssencial]);
 
   const limiteSermoes = isPlus ? null : isEssencial ? LIMITE_SERMOES_ESSENCIAL : LIMITE_SERMOES_GRATUITO;
   const podeCreiarSermao = isPlus || totalSermoes < limiteSermoes;
