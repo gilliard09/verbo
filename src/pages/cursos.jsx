@@ -132,8 +132,8 @@ const CursosNew = () => {
       });
 
       cursosFormatados.sort((a, b) => {
-        const aAcesso = temAcessoCurso(a) || a.temMatricula;
-        const bAcesso = temAcessoCurso(b) || b.temMatricula;
+        const aAcesso = temAcessoCurso(a, a.temMatricula);
+        const bAcesso = temAcessoCurso(b, b.temMatricula);
         if (aAcesso && !bAcesso) return -1;
         if (!aAcesso && bAcesso) return 1;
         return 0;
@@ -142,7 +142,7 @@ const CursosNew = () => {
       setCursos(cursosFormatados);
 
       // Calcular stats
-      const cursosAcessiveis = cursosFormatados.filter(c => temAcessoCurso(c) || c.temMatricula);
+      const cursosAcessiveis = cursosFormatados.filter(c => temAcessoCurso(c, c.temMatricula));
       const cursosIniciados = cursosAcessiveis.filter(c => c.aulasFeitas > 0).length;
       const certificados = cursosAcessiveis.filter(c => c.concluido).length;
 
