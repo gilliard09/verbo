@@ -24,9 +24,10 @@ export function usePlano() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setPlano('gratuito'); setLoading(false); return; }
 
-      const [{ data: profile }, { count }] = await Promise.all([
+      const [{ data: profile }, { count }, { data: entitlement }] = await Promise.all([
         supabase.from('profiles').select('plano, plano_expira_em').eq('id', user.id).single(),
         supabase.from('sermoes').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
+        supabase.from('ambassador_entitlements').select('status, starts_at, ends_at').eq('user_id', user.id).eq('status', 'active').maybeSingle(),
       ]);
 
       let planoAtivo = profile?.plano || 'gratuito';
@@ -35,8 +36,17 @@ export function usePlano() {
         supabase.from('profiles').update({ plano: 'gratuito', plano_expira_em: null }).eq('id', user.id);
       }
 
+      const beneficioEmbaixadorAtivo = Boolean(
+        entitlement &&
+        new Date(entitlement.starts_at) <= new Date() &&
+        (!entitlement.ends_at || new Date(entitlement.ends_at) > new Date())
+      );
+
+      // Benefício de cortesia é uma camada de acesso; não altera o plano comercial do perfil.
+      if (beneficioEmbaixadorAtivo) planoAtivo = 'plus';
+
       setPlano(planoAtivo);
-      setExpira(profile?.plano_expira_em || null);
+      setExpira(beneficioEmbaixadorAtivo ? entitlement.ends_at : (profile?.plano_expira_em || null));
       setTotal(count || 0);
     } catch (e) {
       console.error('usePlano erro:', e);

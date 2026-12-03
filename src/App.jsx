@@ -25,6 +25,7 @@ const AdminDashboard = lazy(() => import('./pages/admindashboard'));
 const Upgrade = lazy(() => import('./pages/upgrade'));
 const Devocionais = lazy(() => import('./pages/devocionais'));
 const VerificarCertificado = lazy(() => import('./pages/verificar-certificado'));
+const EmbaixadoresPage = lazy(() => import('./pages/embaixadores'));
 
 // --- COMPONENTES SÍNCRONOS (Precisam estar prontos na primeira render) ---
 import BibliaSidebar from './components/BibliaSidebar';
@@ -35,7 +36,7 @@ import { Home, PenTool, User, Users, PlayCircle } from 'lucide-react';
 
 // Rotas de autenticação/marketing onde a navbar inferior nunca deve aparecer,
 // independente do estado de sessão (login, landing e recuperação de senha).
-const ROTAS_SEM_NAVBAR = ['/login', '/landing', '/lp-exclusivo', '/reset-password', '/verificar'];
+const ROTAS_SEM_NAVBAR = ['/login', '/landing', '/lp-exclusivo', '/reset-password', '/verificar', '/embaixadores', '/embaixadores/painel'];
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const Navbar = ({ session, onOpenBiblia }) => {
@@ -161,6 +162,26 @@ const SplashScreen = ({ visible }) => (
 const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
   const location = useLocation();
 
+  // Captura o primeiro link de indicação visitado e mantém a origem até o cadastro.
+  useEffect(() => {
+    const ref = (new URLSearchParams(location.search).get('ref') || '').trim().toLowerCase();
+    if (!ref || localStorage.getItem('verbo_ambassador_ref')) return;
+
+    let visitor = localStorage.getItem('verbo_ambassador_visitor');
+    if (!visitor) {
+      visitor = crypto.randomUUID();
+      localStorage.setItem('verbo_ambassador_visitor', visitor);
+    }
+
+    supabase.rpc('register_ambassador_click', {
+      p_slug: ref,
+      p_visitor_id: visitor,
+    }).then(({ data, error }) => {
+      if (!error && data === true) localStorage.setItem('verbo_ambassador_ref', ref);
+      if (error) console.warn('[Embaixadores] Falha ao registrar clique:', error);
+    });
+  }, [location.search]);
+
   const isPublicPage = ROTAS_SEM_NAVBAR.includes(location.pathname);
   const isReading    = location.pathname.startsWith('/leitura');
   const isAdminPage  = location.pathname.startsWith('/admin');
@@ -184,6 +205,9 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
             <Route path="/verificar" element={<VerificarCertificado />} />
             <Route path="/landing" element={<LandingPage />} />
             <Route path="/lp-exclusivo" element={<LpExclusivo />} />
+            <Route path="/embaixadores" element={<EmbaixadoresPage />} />
+            <Route path="/embaixadores/painel" element={session ? <EmbaixadoresPage /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/embaixadores" element={session ? <RotaAdmin><EmbaixadoresPage /></RotaAdmin> : <Navigate to="/login" replace />} />
             <Route path="/cursos" element={session ? <Cursos /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId" element={session ? <Aulas /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId/avaliacao/:avaliacaoId" element={session ? <Avaliacao /> : <Navigate to="/login" replace />} />
