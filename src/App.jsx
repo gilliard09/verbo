@@ -207,7 +207,7 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
             <Route path="/lp-exclusivo" element={<LpExclusivo />} />
             <Route path="/embaixadores" element={<EmbaixadoresPage />} />
             <Route path="/embaixadores/painel" element={session ? <EmbaixadoresPage /> : <Navigate to="/login" replace />} />
-            <Route path="/admin/embaixadores" element={session ? <RotaAdmin><EmbaixadoresPage /></RotaAdmin> : <Navigate to="/login" replace />} />
+            <Route path="/admin/embaixadores" element={<Navigate to="/admin?aba=embaixadores" replace />} />
             <Route path="/cursos" element={session ? <Cursos /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId" element={session ? <Aulas /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId/avaliacao/:avaliacaoId" element={session ? <Avaliacao /> : <Navigate to="/login" replace />} />
