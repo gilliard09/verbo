@@ -3,7 +3,7 @@
 // O IndexedDB guarda sermões e fila offline: nunca apagar esses dados aqui.
 // Respostas autenticadas do Supabase não são armazenadas pelo Service Worker.
 
-const CACHE_NAME = 'verbo-app-shell-v4';
+const CACHE_NAME = 'verbo-app-shell-v5';
 const CACHE_PREFIX = 'verbo-app-shell-';
 const PRECACHE_ENTRIES = self.__WB_MANIFEST || [];
 const PRECACHE_URLS = [...new Set(PRECACHE_ENTRIES
@@ -14,8 +14,15 @@ const PRECACHE_URLS = [...new Set(PRECACHE_ENTRIES
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Um arquivo duplicado/indisponível não deve impedir a instalação inteira.
-    await Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)));
+    // Instala a versão nova somente se TODO o app shell estiver disponível.
+    // Se algum asset falhar, a instalação é abortada e a versão anterior continua ativa.
+    try {
+      await cache.addAll(PRECACHE_URLS);
+    } catch (error) {
+      await caches.delete(CACHE_NAME);
+      console.error('[PWA] Pré-cache incompleto; mantendo a versão anterior:', error);
+      throw error;
+    }
     await self.skipWaiting();
   })());
 });

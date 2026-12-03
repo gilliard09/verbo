@@ -23,7 +23,7 @@ const Avaliacao = lazy(() => import('./pages/avaliacao'));
 const AdminAvaliacoes = lazy(() => import('./pages/adminavaliacoes'));
 const AdminDashboard = lazy(() => import('./pages/admindashboard'));
 const Upgrade = lazy(() => import('./pages/upgrade'));
-const Devocionais = lazy(() => import('./pages/Devocionais'));
+const Devocionais = lazy(() => import('./pages/devocionais'));
 const VerificarCertificado = lazy(() => import('./pages/verificar-certificado'));
 
 // --- COMPONENTES SÍNCRONOS (Precisam estar prontos na primeira render) ---
@@ -106,6 +106,36 @@ const LoadingScreen = () => (
   </div>
 );
 
+// Captura falhas de renderização e de carregamento de rotas lazy, evitando tela branca.
+class RouteErrorBoundary extends React.Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('[Verbo] Falha ao carregar esta tela:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6">
+          <div className="w-full max-w-sm rounded-3xl bg-white border border-slate-100 shadow-sm p-7 text-center">
+            <div className="text-3xl mb-3" aria-hidden="true">!</div>
+            <h1 className="text-lg font-black text-slate-800">Não foi possível abrir esta tela</h1>
+            <p className="text-sm text-slate-500 leading-relaxed mt-2">Seu conteúdo não foi apagado. Tente carregar novamente ou volte ao início do Verbo.</p>
+            <button type="button" onClick={() => window.location.reload()} className="w-full mt-6 rounded-2xl bg-[#4C1D95] text-white font-bold py-3">Tentar novamente</button>
+            <a href="/" className="block mt-4 text-sm font-semibold text-[#4C1D95]">Voltar ao início</a>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // ─── Abertura da marca: animação leve, sem dependências externas ──────────────
 const SplashScreen = ({ visible }) => (
   <div className={`verbo-splash ${visible ? 'is-visible' : 'is-hidden'}`} aria-hidden="true">
@@ -144,6 +174,7 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
     <div className="min-h-screen bg-[#FDFDFF]">
       <main className={session && !navbarEscondida ? "pb-24" : ""}>
         <div key={location.pathname} className="verbo-route-enter">
+        <RouteErrorBoundary key={location.pathname}>
         <Suspense fallback={<LoadingScreen />}>
           <Routes>
             <Route path="/" element={session ? <Dashboard /> : <LandingPage />} />
@@ -169,6 +200,7 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </RouteErrorBoundary>
         </div>
       </main>
 
