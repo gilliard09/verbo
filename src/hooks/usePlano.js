@@ -55,11 +55,18 @@ export function usePlano() {
 
   // Verifica se o plano do usuário dá acesso a um curso específico
   // curso.plano_minimo: 'essencial' | 'fundador' (legado) | 'plus' | null
-  const temAcessoCurso = (curso) => {
+  // Matrículas antigas não podem manter acesso a cursos exclusivos do Plus
+  // após o usuário perder esse plano. Para cursos de outros níveis, a matrícula
+  // continua funcionando como acesso individual.
+  const temAcessoCurso = (curso, temMatricula = false) => {
     if (!curso) return false;
-    if (isPlus) return true; // plus acessa tudo
-    if (isEssencial) return !curso.plano_minimo || ['essencial', 'fundador'].includes(curso.plano_minimo);
-    return false; // gratuito não acessa nenhum curso
+    if (curso.plano_minimo === 'plus') return isPlus;
+    if (isPlus) return true;
+    if (isEssencial) {
+      return ['essencial', 'fundador'].includes(curso.plano_minimo) ||
+        (!curso.plano_minimo && temMatricula);
+    }
+    return Boolean(temMatricula);
   };
 
   const limiteSermoes = isPlus ? null : isEssencial ? LIMITE_SERMOES_ESSENCIAL : LIMITE_SERMOES_GRATUITO;
