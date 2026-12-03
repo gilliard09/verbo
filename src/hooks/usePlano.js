@@ -63,8 +63,7 @@ export function usePlano() {
     if (curso.plano_minimo === 'plus') return isPlus;
     if (isPlus) return true;
     if (isEssencial) {
-      return ['essencial', 'fundador'].includes(curso.plano_minimo) ||
-        (!curso.plano_minimo && temMatricula);
+      return !curso.plano_minimo || ['essencial', 'fundador'].includes(curso.plano_minimo);
     }
     return Boolean(temMatricula);
   };
