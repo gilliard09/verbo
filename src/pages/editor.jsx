@@ -869,11 +869,11 @@ Oração:`
         }
       } catch (error) {
         const mensagemErro = String(error?.message || '');
-        const limiteAtingido = error?.code === 'P0001' || /limite de \\d+ sermões.*atingido/i.test(mensagemErro);
+        const limiteAtingido = error?.code === 'P0001' || /limite de \d+ sermões.*atingido/i.test(mensagemErro);
 
         if (limiteAtingido) {
           await recarregarPlano();
-          const limiteDetectado = Number(mensagemErro.match(/limite de (\\d+) sermões/i)?.[1]) || (isEssencial ? 20 : 3);
+          const limiteDetectado = Number(mensagemErro.match(/limite de (\d+) sermões/i)?.[1]) || (isEssencial ? 20 : 3);
           setModalUpgrade({
             aberto: true,
             tipo: 'limite',
@@ -1021,7 +1021,9 @@ Oração:`
     new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   // Identifica a variante ativa do modal, usada pro log de dispensa/clique
-  const varianteModalAtual = modalUpgrade.tipo === 'fundador' ? 'fundador' : `degrau_${modalUpgrade.degrau}`;
+  const varianteModalAtual = modalUpgrade.tipo === 'fundador'
+    ? 'fundador'
+    : modalUpgrade.tipo === 'limite' ? 'limite_sermoes' : `degrau_${modalUpgrade.degrau}`;
 
   // ── Bloqueio de criação no limite ──────────────────────────────────────────
   if (!id && !podeCreiarSermao) {
@@ -1062,7 +1064,9 @@ Oração:`
         }}
         onVerPlanos={() => {
           logEventoModal('clicou_plus', varianteModalAtual);
-          const motivo = modalUpgrade.tipo === 'fundador' ? 'fundador_para_plus' : `${modalUpgrade.degrau}_sermoes`;
+          const motivo = modalUpgrade.tipo === 'fundador'
+            ? 'fundador_para_plus'
+            : modalUpgrade.tipo === 'limite' ? 'limite_sermoes' : `${modalUpgrade.degrau}_sermoes`;
           navigate(`/upgrade?motivo=${motivo}`);
         }}
       />
