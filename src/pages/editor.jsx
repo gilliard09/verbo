@@ -224,7 +224,13 @@ const ModalUpgrade = ({ estado, onFechar, onVerPlanos }) => {
     );
   }
 
-  const conteudo = CONTEUDO_DEGRAU[estado.degrau] || CONTEUDO_DEGRAU[3];
+  const conteudo = estado.tipo === 'limite'
+    ? {
+        emoji: '🔒',
+        titulo: `Você atingiu o limite de ${estado.limite || 3} sermões`,
+        corpo: `Seu plano ${estado.plano || 'gratuito'} permite ${estado.limite || 3} sermões. Seus sermões já criados continuam disponíveis. Conheça o Verbo Plus para continuar criando sem limite.`,
+      }
+    : CONTEUDO_DEGRAU[estado.degrau] || CONTEUDO_DEGRAU[3];
 
   return (
     <div className="fixed inset-0 z-[250] flex items-end sm:items-center justify-center p-4">
@@ -306,10 +312,11 @@ const Editor = () => {
   // aparecendo pra quem já é assinante Essencial. `isAssinante` (Essencial OU
   // Plus) é o conceito certo pro fluxo de degraus (gratuito → pagante).
   // `isEssencial` especificamente é usado agora pro convite Essencial → Plus.
-  const { isPlus, isEssencial, isAssinante } = usePlano();
-  const podeCreiarSermao = true;
-  const sermoesRestantes = null;
-  const percentualUso    = 0;
+  const {
+    isPlus, isEssencial, isAssinante, loading: planoLoading,
+    plano, limiteSermoes, podeCreiarSermao, sermoesRestantes,
+    percentualUso, recarregar: recarregarPlano,
+  } = usePlano();
 
   // NOVO: um único estado cobre as duas famílias de modal (degrau do
   // usuário gratuito e convite Essencial→Plus) — { aberto, tipo, degrau }
@@ -750,6 +757,19 @@ Oração:`
   // ── Salvar ─────────────────────────────────────────────────────────────────
   async function salvar() {
     if (!titulo.trim()) { mostrarToast('Insira um título para salvar.', 'erro'); return; }
+    if (!id && planoLoading) {
+      mostrarToast('Aguarde enquanto verificamos seu plano.', 'info');
+      return;
+    }
+    if (!id && !planoLoading && !podeCreiarSermao) {
+      setModalUpgrade({
+        aberto: true,
+        tipo: 'limite',
+        plano: isEssencial ? 'Essencial' : 'gratuito',
+        limite: limiteSermoes || (isEssencial ? 20 : 3),
+      });
+      return;
+    }
     setLoading(true);
     mostrarToast('Salvando…', 'info', 30000);
 
@@ -793,6 +813,7 @@ Oração:`
           res = { data, error: null };
         }
 
+        if (res.error) throw res.error;
         if (!res.error) {
           const idFinal = id || res.data?.id;
           if (idFinal) {
@@ -846,8 +867,28 @@ Oração:`
 
           setTimeout(() => navigate('/'), 1200);
         }
-      } catch {
-        // Rede indisponível — salva offline abaixo
+      } catch (error) {
+        const mensagemErro = String(error?.message || '');
+        const limiteAtingido = error?.code === 'P0001' || /limite de \\d+ sermões.*atingido/i.test(mensagemErro);
+
+        if (limiteAtingido) {
+          await recarregarPlano();
+          const limiteDetectado = Number(mensagemErro.match(/limite de (\\d+) sermões/i)?.[1]) || (isEssencial ? 20 : 3);
+          setModalUpgrade({
+            aberto: true,
+            tipo: 'limite',
+            plano: isEssencial ? 'Essencial' : 'gratuito',
+            limite: limiteDetectado,
+          });
+          mostrarToast('Seu limite de sermões foi atingido. Seus dados continuam salvos.', 'erro');
+          return;
+        }
+
+        const falhaDeRede = (typeof navigator !== 'undefined' && navigator.onLine === false)
+          || error?.name === 'TypeError'
+          || /failed to fetch|fetch failed|networkerror|load failed|network request failed/i.test(mensagemErro);
+        if (!falhaDeRede) throw error;
+        // Somente falhas reais de conexão entram na fila offline.
       }
 
       if (!salvouOnline) {
@@ -992,12 +1033,12 @@ Oração:`
         <div>
           <h2 className="font-black text-xl text-slate-800 mb-2">Limite de sermões atingido</h2>
           <p className="text-slate-400 text-sm leading-relaxed max-w-xs mx-auto">
-            Você está no plano gratuito.. Faça upgrade para ter sermões ilimitados.
+            Você atingiu o limite de {limiteSermoes} sermões do plano {isEssencial ? 'Essencial' : 'gratuito'}. Seus sermões existentes continuam disponíveis. Faça upgrade para continuar criando.
           </p>
         </div>
         <button onClick={() => navigate('/upgrade?motivo=limite_sermoes')}
           className="bg-[#4C1D95] text-white px-8 py-4 rounded-2xl font-black shadow-lg hover:bg-[#5B21B6] active:scale-95 transition-all">
-          Ver planos
+          Conhecer o Plus
         </button>
         <button onClick={() => navigate(-1)} className="text-slate-400 text-sm font-bold">Voltar</button>
       </div>
