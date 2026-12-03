@@ -162,6 +162,26 @@ const SplashScreen = ({ visible }) => (
 const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
   const location = useLocation();
 
+  // Captura o primeiro link de indicação visitado e mantém a origem até o cadastro.
+  useEffect(() => {
+    const ref = (new URLSearchParams(location.search).get('ref') || '').trim().toLowerCase();
+    if (!ref || localStorage.getItem('verbo_ambassador_ref')) return;
+
+    let visitor = localStorage.getItem('verbo_ambassador_visitor');
+    if (!visitor) {
+      visitor = crypto.randomUUID();
+      localStorage.setItem('verbo_ambassador_visitor', visitor);
+    }
+
+    supabase.rpc('register_ambassador_click', {
+      p_slug: ref,
+      p_visitor_id: visitor,
+    }).then(({ data, error }) => {
+      if (!error && data === true) localStorage.setItem('verbo_ambassador_ref', ref);
+      if (error) console.warn('[Embaixadores] Falha ao registrar clique:', error);
+    });
+  }, [location.search]);
+
   const isPublicPage = ROTAS_SEM_NAVBAR.includes(location.pathname);
   const isReading    = location.pathname.startsWith('/leitura');
   const isAdminPage  = location.pathname.startsWith('/admin');
