@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 
 const RotaAdmin = ({ children }) => {
@@ -21,6 +20,7 @@ const RotaAdmin = ({ children }) => {
           return;
         }
         if (!user) {
+          setDetail('O aplicativo abriu a rota administrativa, mas o Supabase não encontrou uma sessão autenticada neste navegador. Saia da conta, entre novamente e tente outra vez.');
           setStatus('negado');
           return;
         }
@@ -38,25 +38,37 @@ const RotaAdmin = ({ children }) => {
             message: profileError.message,
             code: profileError.code,
             userId: user.id,
+            email: user.email,
           });
-          setDetail('O Verbo não conseguiu consultar sua permissão administrativa. Tente novamente; se persistir, informe o suporte.');
+          setDetail(`Sessão identificada para ${user.email || 'usuário sem e-mail'}, mas houve falha ao consultar o perfil (código: ${profileError.code || 'não informado'}). ${profileError.message}`);
           setStatus('erro');
           return;
         }
 
         if (!profile) {
           console.error('[RotaAdmin] Perfil não encontrado para usuário autenticado:', user.id);
-          setDetail('Sua conta está autenticada, mas o perfil não foi encontrado.');
+          setDetail(`Sessão identificada para ${user.email || 'usuário sem e-mail'}, mas não existe um perfil associado ao ID ${user.id}.`);
           setStatus('erro');
           return;
         }
 
-        console.info('[RotaAdmin] Permissão consultada:', { userId: user.id, role: profile.role });
-        setStatus(profile.role === 'admin' ? 'admin' : 'negado');
+        console.info('[RotaAdmin] Permissão consultada:', {
+          userId: user.id,
+          email: user.email,
+          role: profile.role,
+        });
+
+        if (profile.role !== 'admin') {
+          setDetail(`O Supabase identificou a conta ${user.email || 'sem e-mail'} com perfil "${profile.role || 'sem função'}". O painel exige a função "admin". ID da sessão: ${user.id}.`);
+          setStatus('negado');
+          return;
+        }
+
+        setStatus('admin');
       } catch (error) {
         if (!active) return;
         console.error('[RotaAdmin] Erro inesperado:', error);
-        setDetail('Ocorreu um erro inesperado ao validar o acesso.');
+        setDetail(error?.message || 'Ocorreu um erro inesperado ao validar o acesso.');
         setStatus('erro');
       }
     };
@@ -71,17 +83,16 @@ const RotaAdmin = ({ children }) => {
     </div>
   );
 
-  if (status === 'erro') return (
+  if (status === 'erro' || status === 'negado') return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-7 text-center text-white">
-        <h1 className="text-xl font-bold">Não foi possível validar o acesso</h1>
-        <p className="mt-3 text-sm leading-6 text-white/65">{detail}</p>
+      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 p-7 text-center text-white">
+        <h1 className="text-xl font-bold">{status === 'negado' ? 'Acesso administrativo não confirmado' : 'Não foi possível validar o acesso'}</h1>
+        <p className="mt-3 text-sm leading-6 text-white/70">{detail}</p>
+        <p className="mt-4 text-xs leading-5 text-white/40">Esta tela substitui o redirecionamento automático para a dashboard para que a causa real não fique escondida. Nenhuma permissão foi alterada.</p>
         <button type="button" onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-violet-700 px-5 py-3 font-bold">Tentar novamente</button>
       </div>
     </div>
   );
-
-  if (status === 'negado') return <Navigate to="/" replace />;
 
   return children;
 };
