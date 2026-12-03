@@ -260,13 +260,13 @@ const ModalUpgrade = ({ estado, onFechar, onVerPlanos }) => {
             onClick={onVerPlanos}
             className="w-full bg-[#4C1D95] text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-[#5B21B6] active:scale-95 transition-all flex items-center justify-center gap-2 mb-3"
           >
-            Conhecer o Plus <ArrowRight size={16} />
+            {estado.tipo === 'limite' ? 'Ver planos' : 'Conhecer o Plus'} <ArrowRight size={16} />
           </button>
           <button
             onClick={onFechar}
             className="w-full text-slate-400 text-xs font-bold py-2"
           >
-            Continuar no plano gratuito
+            {estado.tipo === 'limite' ? 'Continuar depois' : 'Continuar no plano gratuito'}
           </button>
         </div>
       </div>
@@ -1026,7 +1026,7 @@ Oração:`
     : modalUpgrade.tipo === 'limite' ? 'limite_sermoes' : `degrau_${modalUpgrade.degrau}`;
 
   // ── Bloqueio de criação no limite ──────────────────────────────────────────
-  if (!id && !podeCreiarSermao) {
+  if (!id && !planoLoading && !podeCreiarSermao) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center gap-5">
         <div className="w-16 h-16 bg-purple-50 rounded-[24px] flex items-center justify-center">
