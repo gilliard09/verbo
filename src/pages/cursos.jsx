@@ -300,7 +300,7 @@ const CursosNew = () => {
   // ─── Componente: Continue de Onde Parou — card largo tipo "continue watching" ──
   const ContinueDeOndeParou = () => {
     const cursoEmProgresso = cursos.find(
-      c => (temAcessoCurso(c) || c.temMatricula) && c.aulasFeitas > 0 && !c.concluido
+      c => temAcessoCurso(c, c.temMatricula) && c.aulasFeitas > 0 && !c.concluido
     );
 
     if (!cursoEmProgresso) return null;
@@ -365,7 +365,7 @@ const CursosNew = () => {
 
   // ─── Componente: Fileira de Cursos — scroll horizontal, cards pôster ──────
   const FileiraCursos = () => {
-    const cursosAcessiveis = cursos.filter(c => temAcessoCurso(c) || c.temMatricula);
+    const cursosAcessiveis = cursos.filter(c => temAcessoCurso(c, c.temMatricula));
 
     if (cursosAcessiveis.length === 0) {
       return (
