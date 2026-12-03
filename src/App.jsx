@@ -35,7 +35,7 @@ import { Home, PenTool, User, Users, PlayCircle } from 'lucide-react';
 
 // Rotas de autenticação/marketing onde a navbar inferior nunca deve aparecer,
 // independente do estado de sessão (login, landing e recuperação de senha).
-const ROTAS_SEM_NAVBAR = ['/login', '/landing', '/lp-exclusivo', '/reset-password', '/verificar', '/embaixadores'];
+const ROTAS_SEM_NAVBAR = ['/login', '/landing', '/lp-exclusivo', '/reset-password', '/verificar', '/embaixadores', '/embaixadores/painel'];
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const Navbar = ({ session, onOpenBiblia }) => {
