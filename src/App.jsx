@@ -159,7 +159,7 @@ const SplashScreen = ({ visible }) => (
 );
 
 // ─── AppShell — precisa estar dentro do <Router> para usar useLocation ────────
-const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
+const AppShell = ({ session, authReady, bibliaAberta, setBibliaAberta }) => {
   const location = useLocation();
 
   // Captura o primeiro link de indicação visitado e mantém a origem até o cadastro.
@@ -206,8 +206,8 @@ const AppShell = ({ session, bibliaAberta, setBibliaAberta }) => {
             <Route path="/landing" element={<LandingPage />} />
             <Route path="/lp-exclusivo" element={<LpExclusivo />} />
             <Route path="/embaixadores" element={<EmbaixadoresPage />} />
-            <Route path="/embaixadores/painel" element={session ? <EmbaixadoresPage /> : <Navigate to="/login" replace />} />
-            <Route path="/admin/embaixadores" element={session ? <RotaAdmin><EmbaixadoresPage /></RotaAdmin> : <Navigate to="/login" replace />} />
+            <Route path="/embaixadores/painel" element={!authReady ? <LoadingScreen /> : session ? <EmbaixadoresPage /> : <Navigate to="/login" replace />} />
+            <Route path="/admin/embaixadores" element={<Navigate to="/admin?aba=embaixadores" replace />} />
             <Route path="/cursos" element={session ? <Cursos /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId" element={session ? <Aulas /> : <Navigate to="/login" replace />} />
             <Route path="/cursos/:cursoId/materia/:materiaId/avaliacao/:avaliacaoId" element={session ? <Avaliacao /> : <Navigate to="/login" replace />} />
@@ -420,6 +420,7 @@ function App() {
     <Router>
       <AppShell
         session={session}
+        authReady={authReady}
         bibliaAberta={bibliaAberta}
         setBibliaAberta={setBibliaAberta}
       />
