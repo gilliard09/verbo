@@ -2,10 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, CircleAlert, Loader2, Send, Trophy } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { usePlano } from '../hooks/usePlano';
 
 const Avaliacao = () => {
   const { cursoId, materiaId, avaliacaoId } = useParams();
   const navigate = useNavigate();
+  const { temAcessoCurso, loading: loadingPlano } = usePlano();
 
   const [avaliacao, setAvaliacao] = useState(null);
   const [materia, setMateria] = useState(null);
@@ -27,7 +29,7 @@ const Avaliacao = () => {
 
     try {
       const [{ data: cursoBD, error: cursoError }, { data: materiaBD, error: materiaError }, { data: avaliacaoData, error: avaliacaoError }] = await Promise.all([
-        supabase.from('cursos').select('id,titulo').eq('id', cursoId).single(),
+        supabase.from('cursos').select('id,titulo,plano_minimo,checkout_url').eq('id', cursoId).single(),
         supabase.from('materias').select('id,titulo,curso_id').eq('id', materiaId).single(),
         supabase.rpc('obter_avaliacao', { p_avaliacao_id: avaliacaoId })
       ]);
@@ -98,8 +100,24 @@ const Avaliacao = () => {
 
   const voltar = () => navigate(`/cursos/${cursoId}`);
 
-  if (loading) {
+  if (loading || loadingPlano) {
     return <div className="min-h-screen bg-[#0A0A0F] flex items-center justify-center"><Loader2 className="animate-spin text-[#8B5CF6]" size={36}/></div>;
+  }
+
+  if (curso && !temAcessoCurso(curso)) {
+    return (
+      <div className="min-h-screen bg-[#0A0A0F] text-white flex flex-col items-center justify-center p-8 text-center">
+        <CircleAlert size={40} className="text-red-400 mb-5" />
+        <h2 className="text-2xl font-black uppercase tracking-tight">Acesso restrito</h2>
+        <p className="text-white/50 text-sm mt-3 max-w-sm">
+          Esta avaliação exige um plano que inclua este curso. Seu acesso foi atualizado conforme o plano atual.
+        </p>
+        <button onClick={() => navigate('/upgrade')} className="mt-6 px-6 py-3 rounded-2xl bg-[#6D28D9] text-xs font-black uppercase">
+          Conhecer planos
+        </button>
+        <button onClick={voltar} className="mt-3 text-xs font-bold text-white/40">Voltar para a Academia</button>
+      </div>
+    );
   }
 
   if (erro && !avaliacao) {
