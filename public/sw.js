@@ -3,7 +3,7 @@
 // O IndexedDB guarda sermões e fila offline: nunca apagar esses dados aqui.
 // Respostas autenticadas do Supabase não são armazenadas pelo Service Worker.
 
-const CACHE_NAME = 'verbo-app-shell-v4';
+const CACHE_NAME = 'verbo-app-shell-v5';
 const CACHE_PREFIX = 'verbo-app-shell-';
 const PRECACHE_ENTRIES = self.__WB_MANIFEST || [];
 const PRECACHE_URLS = [...new Set(PRECACHE_ENTRIES
