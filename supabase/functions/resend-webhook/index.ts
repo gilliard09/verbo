@@ -23,15 +23,20 @@ Deno.serve(async(req:Request)=>{
   if(!message?.id){
    const to=data.to,recipient=(Array.isArray(to)?to[0]:to)?.toString().trim().toLowerCase();
    if(!recipient||!recipient.includes("@"))return Response.json({ok:true,unmatched:true});
-   const tags=tagsOf(data.tags),key=(tags.campaign||"sem-classificacao").slice(0,100);
+   const tags=tagsOf(data.tags);
+   const subject=String(data.subject??"");
+   const normalizedSubject=subject.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+   const inferredCampaign=/bem[- ]?vindo|welcome/.test(normalizedSubject)?"boas-vindas":"sem-classificacao";
+   const key=(tags.campaign||inferredCampaign).slice(0,100);
    const validCats=["boas_vindas","onboarding","educacao","ativacao","recuperacao","conversao","upgrade","promocao","embaixadores","transacional","outros"];
-   const category=validCats.includes(tags.category)?tags.category:"outros";
-   const {error:upErr}=await db.from("verbo_email_campaigns").upsert({campaign_key:key,name:key==="sem-classificacao"?"E-mails sem classificação":key,category,description:"Criada automaticamente a partir de evento do Resend"},{onConflict:"campaign_key",ignoreDuplicates:true});if(upErr)throw upErr;
+   const category=validCats.includes(tags.category)?tags.category:(key==="boas-vindas"?"boas_vindas":"outros");
+   const campaignName=key==="boas-vindas"?"Boas-vindas":key==="sem-classificacao"?"E-mails sem classificação":key;
+   const {error:upErr}=await db.from("verbo_email_campaigns").upsert({campaign_key:key,name:campaignName,category,description:"Criada automaticamente a partir de evento do Resend"},{onConflict:"campaign_key",ignoreDuplicates:true});if(upErr)throw upErr;
    const {data:campaign,error:lookupErr}=await db.from("verbo_email_campaigns").select("id").eq("campaign_key",key).single();if(lookupErr)throw lookupErr;
    let userId:string|null=null;
    if(tags.user_id&&/^[0-9a-f-]{36}$/i.test(tags.user_id)){const {data:p}=await db.from("profiles").select("id").eq("id",tags.user_id).maybeSingle();userId=p?.id??null;}
    if(!userId){const {data:p}=await db.from("profiles").select("id").ilike("email",recipient).maybeSingle();userId=p?.id??null;}
-   const {data:inserted,error:insertErr}=await db.from("verbo_email_messages").upsert({campaign_id:campaign.id,user_id:userId,recipient_email:recipient,resend_id:resendId,subject:String(data.subject??"").slice(0,998)||null,status:"sent",sent_at:data.created_at??event.created_at??new Date().toISOString(),source_function:"resend-webhook",metadata:{tags,discovered_from_webhook:true}},{onConflict:"resend_id"}).select("id").single();if(insertErr)throw insertErr;message=inserted;
+   const {data:inserted,error:insertErr}=await db.from("verbo_email_messages").upsert({campaign_id:campaign.id,user_id:userId,recipient_email:recipient,resend_id:resendId,subject:subject.slice(0,998)||null,status:"sent",sent_at:data.created_at??event.created_at??new Date().toISOString(),source_function:"resend-webhook",metadata:{tags,discovered_from_webhook:true}},{onConflict:"resend_id"}).select("id").single();if(insertErr)throw insertErr;message=inserted;
   }
   const {data:recorded,error:recordErr}=await db.rpc("record_verbo_email_event",{p_message_id:message.id,p_provider_event_id:req.headers.get("svix-id")??crypto.randomUUID(),p_event_type:type,p_occurred_at:event.created_at??data.created_at??new Date().toISOString(),p_click_url:data.click?.url??data.url??data.link??null,p_payload:{type,data}});
   if(recordErr)throw recordErr;
