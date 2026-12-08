@@ -25,7 +25,7 @@ Deno.serve(async(req:Request)=>{
    if(!recipient||!recipient.includes("@"))return Response.json({ok:true,unmatched:true});
    const tags=tagsOf(data.tags);
    const subject=String(data.subject??"");
-   const normalizedSubject=subject.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+   const normalizedSubject=subject.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
    const inferredCampaign=/bem[- ]?vindo|welcome/.test(normalizedSubject)?"boas-vindas":"sem-classificacao";
    const key=(tags.campaign||inferredCampaign).slice(0,100);
    const validCats=["boas_vindas","onboarding","educacao","ativacao","recuperacao","conversao","upgrade","promocao","embaixadores","transacional","outros"];
@@ -38,7 +38,16 @@ Deno.serve(async(req:Request)=>{
    if(!userId){const {data:p}=await db.from("profiles").select("id").ilike("email",recipient).maybeSingle();userId=p?.id??null;}
    const {data:inserted,error:insertErr}=await db.from("verbo_email_messages").upsert({campaign_id:campaign.id,user_id:userId,recipient_email:recipient,resend_id:resendId,subject:subject.slice(0,998)||null,status:"sent",sent_at:data.created_at??event.created_at??new Date().toISOString(),source_function:"resend-webhook",metadata:{tags,discovered_from_webhook:true}},{onConflict:"resend_id"}).select("id").single();if(insertErr)throw insertErr;message=inserted;
   }
-  const {data:recorded,error:recordErr}=await db.rpc("record_verbo_email_event",{p_message_id:message.id,p_provider_event_id:req.headers.get("svix-id")??crypto.randomUUID(),p_event_type:type,p_occurred_at:event.created_at??data.created_at??new Date().toISOString(),p_click_url:data.click?.url??data.url??data.link??null,p_payload:{type,data}});
+  const eventSubject=String(data.subject??"");
+  const normalizedEventSubject=eventSubject.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(message?.id && /bem[- ]?vindo|welcome/.test(normalizedEventSubject)){
+   const {data:welcomeCampaign,error:welcomeLookupError}=await db.from("verbo_email_campaigns").select("id").eq("campaign_key","boas-vindas").single();
+   if(welcomeLookupError)throw welcomeLookupError;
+   const {error:classifyError}=await db.from("verbo_email_messages").update({campaign_id:welcomeCampaign.id,subject:eventSubject.slice(0,998)}).eq("id",message.id);
+   if(classifyError)throw classifyError;
+  }
+  const clickUrl=data.click?.link??data.click?.url??data.url??data.link??null;
+  const {data:recorded,error:recordErr}=await db.rpc("record_verbo_email_event",{p_message_id:message.id,p_provider_event_id:req.headers.get("svix-id")??crypto.randomUUID(),p_event_type:type,p_occurred_at:event.created_at??data.created_at??new Date().toISOString(),p_click_url:clickUrl,p_payload:{type,data}});
   if(recordErr)throw recordErr;
   return Response.json({ok:true,recorded:recorded===true,duplicate:recorded===false});
  }catch(error){console.error("[Resend webhook]",error);return Response.json({error:error instanceof Error?error.message:"Webhook processing failed"},{status:500});}
