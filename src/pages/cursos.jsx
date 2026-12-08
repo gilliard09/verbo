@@ -389,6 +389,7 @@ const CursosNew = () => {
       }));
 
     const idsOrganizados = new Set(trilhas.flatMap(t => t.cursos.map(c => c.id)));
+    const outrosCursos = cursosAcessiveis.filter(curso => !idsOrganizados.has(curso.id));
 
 
     if (cursosAcessiveis.length === 0) {
@@ -474,7 +475,7 @@ const CursosNew = () => {
                     Trilha {trilha.numero}
                   </p>
                   <h3 className="text-base md:text-lg font-black text-white leading-tight">
-                    {trilha.titulo}
+                    {trilha.nome}
                   </h3>
                   <p className="text-[10px] md:text-xs text-white/40 mt-0.5">
                     {trilha.descricao}
