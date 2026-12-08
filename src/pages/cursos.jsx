@@ -94,7 +94,7 @@ const CursosNew = () => {
         { data: progresso },
         { data: contagemAulas }
       ] = await Promise.all([
-        supabase.from('cursos').select('*').order('created_at', { ascending: true }),
+        supabase.from('cursos').select('*, trilhas_academia(id, nome, descricao, icone, ordem)').order('created_at', { ascending: true }),
         supabase.from('matriculas').select('curso_id').eq('user_id', user?.id),
         supabase.from('progresso_aulas')
           .select('aula_id, aulas!inner(curso_id)')
@@ -367,54 +367,29 @@ const CursosNew = () => {
   const FileiraCursos = () => {
     const cursosAcessiveis = cursos.filter(c => temAcessoCurso(c, c.temMatricula));
 
-    const normalizarTitulo = (titulo = '') => titulo
-      .normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '')
-      .toLowerCase();
-
-    const trilhas = [
-      {
-        id: 'teologia',
-        numero: '01',
-        titulo: 'Teologia',
-        descricao: 'Conheça as Escrituras e aprofunde sua compreensão bíblica.',
-        icone: BookOpen,
-        cursos: cursosAcessiveis.filter(c => {
-          const t = normalizarTitulo(c.titulo);
-          return t.includes('teologia fundamental') || t.includes('novo testamento explicado');
-        })
-      },
-      {
-        id: 'pregacao',
-        numero: '02',
-        titulo: 'Pregação',
-        descricao: 'Aprenda a interpretar, estruturar e comunicar a Palavra.',
-        icone: PlayCircle,
-        cursos: cursosAcessiveis.filter(c => {
-          const t = normalizarTitulo(c.titulo);
-          return t.includes('fundamentos da pregacao do zero') || t.includes('pregacao crista') || t.includes('metodo pregacao impactante');
-        })
-      },
-      {
-        id: 'lideranca',
-        numero: '03',
-        titulo: 'Liderança',
-        descricao: 'Desenvolva uma liderança saudável e preparada para servir.',
-        icone: Users,
-        cursos: cursosAcessiveis.filter(c => normalizarTitulo(c.titulo).includes('lider 5.0'))
-      },
-      {
-        id: 'vida-crista',
-        numero: '04',
-        titulo: 'Vida Cristã',
-        descricao: 'Cresça na fé e desenvolva uma caminhada firme com Jesus.',
-        icone: Heart,
-        cursos: cursosAcessiveis.filter(c => normalizarTitulo(c.titulo).includes('discipulado'))
+    const iconesTrilha = { BookOpen, PlayCircle, Users, Heart };
+    const trilhasDoBanco = new Map();
+    cursosAcessiveis.forEach(curso => {
+      const trilha = curso.trilhas_academia;
+      if (trilha && !trilhasDoBanco.has(trilha.id)) {
+        trilhasDoBanco.set(trilha.id, {
+          ...trilha,
+          cursos: []
+        });
       }
-    ];
+    });
+
+    const trilhas = [...trilhasDoBanco.values()]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map(trilha => ({
+        ...trilha,
+        numero: String(trilha.ordem).padStart(2, '0'),
+        icone: iconesTrilha[trilha.icone] || BookOpen,
+        cursos: cursosAcessiveis.filter(c => c.trilha_id === trilha.id)
+      }));
 
     const idsOrganizados = new Set(trilhas.flatMap(t => t.cursos.map(c => c.id)));
-    const outrosCursos = cursosAcessiveis.filter(c => !idsOrganizados.has(c.id));
+
 
     if (cursosAcessiveis.length === 0) {
       return (
