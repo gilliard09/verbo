@@ -6,7 +6,7 @@ import {
   PlayCircle, Lock, ChevronRight, Loader2,
   ShoppingCart, CheckCircle, BookOpen,
   AlertTriangle, RefreshCw, Sparkles, X, ArrowLeft,
-  Home, PenTool, User, Users, GraduationCap
+  Home, PenTool, User, Users, GraduationCap, Heart
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -363,9 +363,58 @@ const CursosNew = () => {
     );
   };
 
-  // ─── Componente: Fileira de Cursos — scroll horizontal, cards pôster ──────
+  // ─── Trilhas da Academia — cursos agrupados por jornada ─────────────────
   const FileiraCursos = () => {
     const cursosAcessiveis = cursos.filter(c => temAcessoCurso(c, c.temMatricula));
+
+    const normalizarTitulo = (titulo = '') => titulo
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase();
+
+    const trilhas = [
+      {
+        id: 'teologia',
+        numero: '01',
+        titulo: 'Teologia',
+        descricao: 'Conheça as Escrituras e aprofunde sua compreensão bíblica.',
+        icone: BookOpen,
+        cursos: cursosAcessiveis.filter(c => {
+          const t = normalizarTitulo(c.titulo);
+          return t.includes('teologia fundamental') || t.includes('novo testamento explicado');
+        })
+      },
+      {
+        id: 'pregacao',
+        numero: '02',
+        titulo: 'Pregação',
+        descricao: 'Aprenda a interpretar, estruturar e comunicar a Palavra.',
+        icone: PlayCircle,
+        cursos: cursosAcessiveis.filter(c => {
+          const t = normalizarTitulo(c.titulo);
+          return t.includes('fundamentos da pregacao do zero') || t.includes('metodo pregacao impactante');
+        })
+      },
+      {
+        id: 'lideranca',
+        numero: '03',
+        titulo: 'Liderança',
+        descricao: 'Desenvolva uma liderança saudável e preparada para servir.',
+        icone: Users,
+        cursos: cursosAcessiveis.filter(c => normalizarTitulo(c.titulo).includes('lider 5.0'))
+      },
+      {
+        id: 'vida-crista',
+        numero: '04',
+        titulo: 'Vida Cristã',
+        descricao: 'Cresça na fé e desenvolva uma caminhada firme com Jesus.',
+        icone: Heart,
+        cursos: cursosAcessiveis.filter(c => normalizarTitulo(c.titulo).includes('discipulado'))
+      }
+    ];
+
+    const idsOrganizados = new Set(trilhas.flatMap(t => t.cursos.map(c => c.id)));
+    const outrosCursos = cursosAcessiveis.filter(c => !idsOrganizados.has(c.id));
 
     if (cursosAcessiveis.length === 0) {
       return (
@@ -376,61 +425,116 @@ const CursosNew = () => {
       );
     }
 
-    return (
-      <div className="mb-8">
-        <p className="text-xs md:text-sm font-black uppercase tracking-widest text-white/40 mb-4 px-6 md:px-0">Seus cursos</p>
-        <div className="flex gap-4 md:gap-5 overflow-x-auto px-6 md:px-0 pb-3 scrollbar-hide snap-x snap-mandatory">
-          {cursosAcessiveis.map(curso => (
-            <Link
-              key={curso.id}
-              to={`/cursos/${curso.id}`}
-              className="snap-start shrink-0 w-[132px] md:w-[190px] active:scale-95 transition-transform group"
-            >
-              <div className="relative w-[132px] md:w-[190px] aspect-[2/3] rounded-2xl overflow-hidden bg-gradient-to-br from-[#271c6b] to-[#4c36b6] border border-white/10 p-2">
-                {curso.thumb_url || curso.capa_url ? (
-                  <img
-                    src={curso.thumb_url || curso.capa_url}
-                    alt={curso.titulo}
-                    className="w-full h-full object-contain drop-shadow-lg"
-                    onError={e => { e.target.style.display = 'none'; }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-white font-black text-3xl opacity-50">
-                      {curso.titulo?.charAt(0) || 'V'}
-                    </span>
-                  </div>
-                )}
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-
-                {curso.concluido && (
-                  <div className="absolute top-2 left-2 flex items-center gap-1 bg-emerald-500 text-white px-2 py-0.5 rounded-full text-[8px] font-black">
-                    <CheckCircle size={9} /> Concluído
-                  </div>
-                )}
-
-                {!curso.concluido && curso.porcentagem > 0 && (
-                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#C4B5FD]"
-                      style={{ width: `${curso.porcentagem}%` }}
-                    />
-                  </div>
-                )}
-              </div>
-              <h3 className="font-bold text-white text-[12.5px] leading-tight line-clamp-2 mt-2">
-                {curso.titulo}
-              </h3>
-              {curso.totalAulas > 0 && (
-                <p className="text-[10px] font-bold text-white/35 uppercase tracking-wide mt-0.5">
-                  {curso.totalAulas} aula{curso.totalAulas !== 1 ? 's' : ''}
-                </p>
-              )}
-            </Link>
-          ))}
+    const CardCurso = ({ curso }) => (
+      <Link
+        key={curso.id}
+        to={`/cursos/${curso.id}`}
+        className="snap-start shrink-0 w-[132px] md:w-[190px] active:scale-95 transition-transform group"
+      >
+        <div className="relative w-[132px] md:w-[190px] aspect-[2/3] rounded-2xl overflow-hidden bg-gradient-to-br from-[#271c6b] to-[#4c36b6] border border-white/10 p-2">
+          {curso.thumb_url || curso.capa_url ? (
+            <img
+              src={curso.thumb_url || curso.capa_url}
+              alt={curso.titulo}
+              className="w-full h-full object-contain drop-shadow-lg"
+              onError={e => { e.target.style.display = 'none'; }}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <span className="text-white font-black text-3xl opacity-50">
+                {curso.titulo?.charAt(0) || 'V'}
+              </span>
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+          {curso.concluido && (
+            <div className="absolute top-2 left-2 flex items-center gap-1 bg-emerald-500 text-white px-2 py-0.5 rounded-full text-[8px] font-black">
+              <CheckCircle size={9} /> Concluído
+            </div>
+          )}
+          {!curso.concluido && curso.porcentagem > 0 && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10">
+              <div
+                className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#C4B5FD]"
+                style={{ width: `${curso.porcentagem}%` }}
+              />
+            </div>
+          )}
         </div>
-      </div>
+        <h3 className="font-bold text-white text-[12.5px] leading-tight line-clamp-2 mt-2">
+          {curso.titulo}
+        </h3>
+        {curso.totalAulas > 0 && (
+          <p className="text-[10px] font-bold text-white/35 uppercase tracking-wide mt-0.5">
+            {curso.totalAulas} aula{curso.totalAulas !== 1 ? 's' : ''}
+          </p>
+        )}
+      </Link>
+    );
+
+    return (
+      <section className="mb-10 space-y-10" aria-label="Trilhas de formação da Academia Verbo">
+        <div className="px-6 md:px-0">
+          <p className="text-xs md:text-sm font-black uppercase tracking-widest text-white/40 mb-1">
+            Sua jornada de formação
+          </p>
+          <h2 className="text-xl md:text-2xl font-black text-white tracking-tight">
+            Explore as trilhas da Academia
+          </h2>
+          <p className="text-xs md:text-sm text-white/40 mt-1">
+            Escolha uma jornada e avance no conhecimento da Palavra.
+          </p>
+        </div>
+
+        {trilhas.map(trilha => {
+          const Icone = trilha.icone;
+          return (
+            <section key={trilha.id} id={`trilha-${trilha.id}`} className="mb-2">
+              <div className="px-6 md:px-0 mb-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#6D28D9]/20 border border-[#8B5CF6]/20 flex items-center justify-center shrink-0">
+                  <Icone size={19} className="text-[#C4B5FD]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#A78BFA]">
+                    Trilha {trilha.numero}
+                  </p>
+                  <h3 className="text-base md:text-lg font-black text-white leading-tight">
+                    {trilha.titulo}
+                  </h3>
+                  <p className="text-[10px] md:text-xs text-white/40 mt-0.5">
+                    {trilha.descricao}
+                  </p>
+                </div>
+                <span className="text-[10px] font-bold text-white/35 shrink-0">
+                  {trilha.cursos.length} {trilha.cursos.length === 1 ? 'curso' : 'cursos'}
+                </span>
+              </div>
+
+              {trilha.cursos.length > 0 ? (
+                <div className="flex gap-4 md:gap-5 overflow-x-auto px-6 md:px-0 pb-3 scrollbar-hide snap-x snap-mandatory">
+                  {trilha.cursos.map(curso => <CardCurso key={curso.id} curso={curso} />)}
+                </div>
+              ) : (
+                <div className="mx-6 md:mx-0 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-5">
+                  <p className="text-xs text-white/35">Novos cursos desta trilha serão disponibilizados em breve.</p>
+                </div>
+              )}
+            </section>
+          );
+        })}
+
+        {outrosCursos.length > 0 && (
+          <section className="mb-2">
+            <div className="px-6 md:px-0 mb-4">
+              <h3 className="text-sm font-black text-white">Outros cursos</h3>
+              <p className="text-[10px] text-white/40 mt-0.5">Cursos adicionais disponíveis na Academia.</p>
+            </div>
+            <div className="flex gap-4 md:gap-5 overflow-x-auto px-6 md:px-0 pb-3 scrollbar-hide snap-x snap-mandatory">
+              {outrosCursos.map(curso => <CardCurso key={curso.id} curso={curso} />)}
+            </div>
+          </section>
+        )}
+      </section>
     );
   };
 
