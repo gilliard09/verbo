@@ -369,7 +369,7 @@ const CursosNew = () => {
 
     const iconesTrilha = { BookOpen, PlayCircle, Users, Heart };
     const trilhasDoBanco = new Map();
-    cursosAcessiveis.forEach(curso => {
+    cursos.forEach(curso => {
       const trilha = curso.trilhas_academia;
       if (trilha && !trilhasDoBanco.has(trilha.id)) {
         trilhasDoBanco.set(trilha.id, {
