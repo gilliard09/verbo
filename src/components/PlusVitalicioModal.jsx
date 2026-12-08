@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient';
 
 const CAMPANHA_ATIVA = true;
 const FIM_CAMPANHA = new Date('2027-01-01T00:00:00-03:00').getTime();
-const CHECKOUT_VITALICIO = 'https://pay.cakto.com.br/c8f54qd_1397664';
+const CHECKOUT_VITALICIO = 'https://pay.cakto.com.br/3yyzu7n';
 const STORAGE_KEY = 'verbo-vitalicio-197-dezembro-2026-v1';
 const INTERVALO_DIARIO_MS = 24 * 60 * 60 * 1000;
 const VARIANTE = 'vitalicio_197_dezembro_2026';
