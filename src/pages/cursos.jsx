@@ -392,7 +392,7 @@ const CursosNew = () => {
         icone: PlayCircle,
         cursos: cursosAcessiveis.filter(c => {
           const t = normalizarTitulo(c.titulo);
-          return t.includes('fundamentos da pregacao do zero') || t.includes('metodo pregacao impactante');
+          return t.includes('fundamentos da pregacao do zero') || t.includes('pregacao crista') || t.includes('metodo pregacao impactante');
         })
       },
       {
