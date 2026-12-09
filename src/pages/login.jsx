@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { track } from '../lib/analytics';
-import { Mail, Lock, LogIn, UserPlus, User, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { Mail, Lock, LogIn, UserPlus, User, Phone, AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 // Traduz as mensagens mais comuns do Supabase Auth para português
 const traduzirErro = (mensagem = '') => {
@@ -42,11 +42,25 @@ const FeedbackBanner = ({ tipo, mensagem, onClose }) => {
   );
 };
 
+const normalizarTelefoneE164 = (valor = '') => {
+  const texto = String(valor).trim();
+  if (texto.startsWith('+')) {
+    const compacto = texto.replace(/\s/g, '');
+    return /^\+[1-9][0-9]{7,14}$/.test(compacto) ? compacto : null;
+  }
+  const digitos = texto.replace(/\D/g, '');
+  if (digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13)) return `+${digitos}`;
+  if (digitos.length === 10 || digitos.length === 11) return `+55${digitos}`;
+  return null;
+};
+
 const Login = () => {
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [modoRecuperar, setModoRecuperar] = useState(false);
   const [nome, setNome] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [whatsappMarketingOptIn, setWhatsappMarketingOptIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [feedback, setFeedback] = useState({ tipo: null, mensagem: '' });
@@ -58,6 +72,10 @@ const Login = () => {
 
   const handleAuth = async (e) => {
     e.preventDefault();
+    if (isSignUp && whatsappMarketingOptIn && !normalizarTelefoneE164(telefone)) {
+      setFeedback({ tipo: 'erro', mensagem: 'Informe um celular com DDD válido para receber mensagens pelo WhatsApp.' });
+      return;
+    }
     setLoading(true);
     setFeedback({ tipo: null, mensagem: '' });
 
@@ -68,7 +86,13 @@ const Login = () => {
           email: email.trim(),
           password,
           options: {
-            data: { full_name: nome, ambassador_referral_code: localStorage.getItem('verbo_ambassador_ref') || null }
+            data: {
+              full_name: nome,
+              phone_contact: whatsappMarketingOptIn ? normalizarTelefoneE164(telefone) : telefone.trim() || null,
+              whatsapp_marketing_opt_in: whatsappMarketingOptIn,
+              whatsapp_consent_version: '2026-12-09-v1',
+              ambassador_referral_code: localStorage.getItem('verbo_ambassador_ref') || null
+            }
           }
         });
         if (error) throw error;
@@ -217,6 +241,38 @@ const Login = () => {
                   tabIndex={isSignUp && !modoRecuperar ? 0 : -1}
                 />
               </div>
+            </div>
+
+            {/* Telefone e consentimento opcional para WhatsApp (somente no cadastro) */}
+            <div
+              className="field-collapse"
+              style={{
+                maxHeight: isSignUp && !modoRecuperar ? '150px' : '0px',
+                opacity: isSignUp && !modoRecuperar ? 1 : 0,
+                marginBottom: isSignUp && !modoRecuperar ? '16px' : '0px',
+              }}
+            >
+              <div className="relative mb-3">
+                <Phone className="absolute left-4 top-3.5 text-gray-300" size={20} />
+                <input
+                  type="tel"
+                  placeholder="Celular com DDD (opcional)"
+                  className="w-full bg-gray-50 border-none rounded-2xl py-3.5 pl-12 pr-4 focus:ring-2 focus:ring-[#4C1D95] outline-none transition-all font-medium"
+                  value={telefone}
+                  onChange={(e) => setTelefone(e.target.value)}
+                  tabIndex={isSignUp && !modoRecuperar ? 0 : -1}
+                />
+              </div>
+              <label className="flex items-start gap-2.5 text-[11px] leading-relaxed text-slate-500 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 accent-[#4C1D95]"
+                  checked={whatsappMarketingOptIn}
+                  onChange={(e) => setWhatsappMarketingOptIn(e.target.checked)}
+                  tabIndex={isSignUp && !modoRecuperar ? 0 : -1}
+                />
+                <span>Quero receber dicas, conteúdos e novidades do Verbo pelo WhatsApp. Posso cancelar quando quiser.</span>
+              </label>
             </div>
 
             {/* E-mail */}
