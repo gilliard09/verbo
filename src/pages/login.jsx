@@ -44,11 +44,11 @@ const FeedbackBanner = ({ tipo, mensagem, onClose }) => {
 
 const normalizarTelefoneE164 = (valor = '') => {
   const texto = String(valor).trim();
-  if (texto.startsWith('+')) {
-    const compacto = texto.replace(/\s/g, '');
-    return /^\+[1-9][0-9]{7,14}$/.test(compacto) ? compacto : null;
-  }
   const digitos = texto.replace(/\D/g, '');
+  if (texto.startsWith('+')) {
+    const internacional = `+${digitos}`;
+    return /^\+[1-9][0-9]{7,14}$/.test(internacional) ? internacional : null;
+  }
   if (digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13)) return `+${digitos}`;
   if (digitos.length === 10 || digitos.length === 11) return `+55${digitos}`;
   return null;
