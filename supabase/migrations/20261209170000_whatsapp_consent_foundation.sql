@@ -39,8 +39,8 @@ create index if not exists whatsapp_consent_events_user_occurred_idx
 alter table public.whatsapp_contacts enable row level security;
 alter table public.whatsapp_consent_events enable row level security;
 
-revoke all on public.whatsapp_contacts from public, anon;
-revoke all on public.whatsapp_consent_events from public, anon;
+revoke all on public.whatsapp_contacts from public, anon, authenticated;
+revoke all on public.whatsapp_consent_events from public, anon, authenticated;
 grant select on public.whatsapp_contacts to authenticated;
 grant select on public.whatsapp_consent_events to authenticated;
 
