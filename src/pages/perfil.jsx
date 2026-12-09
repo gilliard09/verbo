@@ -15,6 +15,18 @@ import {
   Crown, Zap, Book, ZoomIn, ZoomOut, Check, GraduationCap
 } from 'lucide-react';
 
+const normalizarTelefoneE164 = (valor = '') => {
+  const texto = String(valor).trim();
+  if (texto.startsWith('+')) {
+    const compacto = texto.replace(/\s/g, '');
+    return /^\+[1-9][0-9]{7,14}$/.test(compacto) ? compacto : null;
+  }
+  const digitos = texto.replace(/\D/g, '');
+  if (digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13)) return `+${digitos}`;
+  if (digitos.length === 10 || digitos.length === 11) return `+55${digitos}`;
+  return null;
+};
+
 const AVATAR_MAX_MB = 8;
 const AVATAR_MAX_BYTES = AVATAR_MAX_MB * 1024 * 1024;
 
@@ -268,6 +280,7 @@ const Perfil = ({ onOpenBiblia }) => {
   const [perfil, setPerfil] = useState({
     nome: '', email: '', telefone: '', avatar_url: '', role: 'user'
   });
+  const [whatsappMarketingOptIn, setWhatsappMarketingOptIn] = useState(false);
 
   // Senha
   const [senhaAtual, setSenhaAtual] = useState('');
@@ -359,6 +372,14 @@ const Perfil = ({ onOpenBiblia }) => {
         .select('role, certificados_conquistados')
         .eq('id', user.id)
         .maybeSingle();
+
+      const { data: whatsappContact, error: whatsappContactError } = await supabase
+        .from('whatsapp_contacts')
+        .select('marketing_opt_in')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (whatsappContactError) console.warn('Não foi possível carregar a preferência de WhatsApp:', whatsappContactError);
+      setWhatsappMarketingOptIn(whatsappContact?.marketing_opt_in === true);
 
       setPerfil({
         nome: user.user_metadata?.full_name || '',
@@ -453,10 +474,22 @@ const Perfil = ({ onOpenBiblia }) => {
     }
     setUpdating(true);
     try {
+      const telefoneE164 = normalizarTelefoneE164(perfil.telefone);
+      if (whatsappMarketingOptIn && !telefoneE164) {
+        throw new Error('Informe um celular com DDD válido para ativar o recebimento pelo WhatsApp.');
+      }
       const updatePayload = { data: { full_name: perfil.nome, phone_contact: perfil.telefone } };
       if (querTrocarSenha && novaSenha.trim().length >= 6) updatePayload.password = novaSenha;
       const { error } = await supabase.auth.updateUser(updatePayload);
       if (error) throw error;
+
+      const { error: consentError } = await supabase.rpc('set_whatsapp_marketing_consent', {
+        p_phone_e164: telefoneE164,
+        p_enabled: whatsappMarketingOptIn,
+        p_source: 'profile',
+        p_consent_version: '2026-12-09-v1'
+      });
+      if (consentError) throw consentError;
       setSenhaAtual(''); setNovaSenha(''); setQuerTrocarSenha(false);
       setSuccess(true);
       setTimeout(() => { setSuccess(false); setView('menu'); }, 2000);
@@ -700,8 +733,17 @@ const Perfil = ({ onOpenBiblia }) => {
             <label className={labelClass}>Telefone de Contato</label>
             <div className="flex items-center gap-2 px-2">
               <Phone size={15} className="text-slate-300 shrink-0" />
-              <input className="w-full bg-transparent font-bold text-slate-700 outline-none text-sm" value={perfil.telefone} onChange={e => setPerfil(p => ({ ...p, telefone: e.target.value }))} />
+              <input type="tel" className="w-full bg-transparent font-bold text-slate-700 outline-none text-sm" value={perfil.telefone} onChange={e => setPerfil(p => ({ ...p, telefone: e.target.value }))} />
             </div>
+            <label className="mt-3 flex items-start gap-2.5 text-xs leading-relaxed text-slate-500 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-[#4C1D95]"
+                checked={whatsappMarketingOptIn}
+                onChange={e => setWhatsappMarketingOptIn(e.target.checked)}
+              />
+              <span>Quero receber dicas, conteúdos e novidades do Verbo pelo WhatsApp. Posso cancelar quando quiser.</span>
+            </label>
           </div>
 
           <button type="button" onClick={() => { setQuerTrocarSenha(q => !q); setSenhaAtual(''); setNovaSenha(''); setErro(''); }}
