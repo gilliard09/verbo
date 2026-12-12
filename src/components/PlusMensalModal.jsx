@@ -6,6 +6,9 @@ import { supabase } from '../supabaseClient';
 
 const VARIANTE = 'plus_mensal_47_abertura';
 const ATRASO_EXIBICAO_MS = 6500;
+const STORAGE_VITALICIO_KEY = 'verbo-vitalicio-197-dezembro-2026-v1';
+const INTERVALO_DIARIO_MS = 24 * 60 * 60 * 1000;
+const FIM_CAMPANHA_VITALICIO = new Date('2027-01-01T00:00:00-03:00').getTime();
 
 export default function PlusMensalModal({ session, acquisitionModalAberto = false, vitalicioModalAberto = false }) {
   const { plano, loading } = usePlano();
@@ -33,6 +36,19 @@ export default function PlusMensalModal({ session, acquisitionModalAberto = fals
     const timer = window.setTimeout(() => {
       tentativaAberturaRef.current = true;
       if (document.visibilityState !== 'visible') return;
+
+      // O vitalício tem prioridade quando sua janela de 24h está liberada.
+      if (Date.now() < FIM_CAMPANHA_VITALICIO) {
+        try {
+          const chave = `${STORAGE_VITALICIO_KEY}-${session.user.id}`;
+          const estado = JSON.parse(localStorage.getItem(chave) || 'null');
+          const ultimaExibicao = Number(estado?.ultimaExibicao || 0);
+          if (!ultimaExibicao || Date.now() - ultimaExibicao >= INTERVALO_DIARIO_MS) return;
+        } catch {
+          return; // Em caso de falha no armazenamento, preserva a prioridade do vitalício.
+        }
+      }
+
       setAberto(true);
       registrarEvento('exibido');
     }, ATRASO_EXIBICAO_MS);
