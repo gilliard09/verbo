@@ -10,7 +10,7 @@ const STORAGE_KEY = 'verbo-vitalicio-197-dezembro-2026-v1';
 const INTERVALO_DIARIO_MS = 24 * 60 * 60 * 1000;
 const VARIANTE = 'vitalicio_197_dezembro_2026';
 
-export default function PlusVitalicioModal({ session, outroModalAberto = false }) {
+export default function PlusVitalicioModal({ session, outroModalAberto = false, onOpenChange }) {
   const { plano, loading } = usePlano();
   const [aberto, setAberto] = useState(false);
 
@@ -46,9 +46,11 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
         }
         localStorage.setItem(chave, JSON.stringify({ ultimaExibicao: agora }));
         setAberto(true);
+        onOpenChange?.(true);
         registrarEvento('exibido');
       } catch {
         setAberto(true);
+        onOpenChange?.(true);
         registrarEvento('exibido');
       }
     };
@@ -70,11 +72,12 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
       window.clearTimeout(timer);
       window.clearTimeout(expiryTimer);
     };
-  }, [session?.user?.id, plano, loading, outroModalAberto]);
+  }, [session?.user?.id, plano, loading, outroModalAberto, onOpenChange]);
 
   const fechar = () => {
     registrarEvento('dispensou');
     setAberto(false);
+    onOpenChange?.(false);
   };
 
   const abrirCheckout = () => {
