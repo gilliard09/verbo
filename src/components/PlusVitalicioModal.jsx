@@ -10,7 +10,7 @@ const STORAGE_KEY = 'verbo-vitalicio-197-dezembro-2026-v1';
 const INTERVALO_DIARIO_MS = 24 * 60 * 60 * 1000;
 const VARIANTE = 'vitalicio_197_dezembro_2026';
 
-export default function PlusVitalicioModal({ session, outroModalAberto = false }) {
+export default function PlusVitalicioModal({ session, outroModalAberto = false, onOpenChange }) {
   const { plano, loading } = usePlano();
   const [aberto, setAberto] = useState(false);
 
@@ -27,10 +27,12 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
   useEffect(() => {
     if (!CAMPANHA_ATIVA || !session?.user?.id || loading || outroModalAberto || Date.now() >= FIM_CAMPANHA) {
       setAberto(false);
+      onOpenChange?.(false);
       return undefined;
     }
     if (!['gratuito', 'fundador', 'essencial'].includes(plano)) {
       setAberto(false);
+      onOpenChange?.(false);
       return undefined;
     }
 
@@ -42,13 +44,16 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
         const estado = JSON.parse(localStorage.getItem(chave) || 'null');
         if (estado?.ultimaExibicao && agora - estado.ultimaExibicao < INTERVALO_DIARIO_MS) {
           setAberto(false);
+          onOpenChange?.(false);
           return;
         }
         localStorage.setItem(chave, JSON.stringify({ ultimaExibicao: agora }));
         setAberto(true);
+        onOpenChange?.(true);
         registrarEvento('exibido');
       } catch {
         setAberto(true);
+        onOpenChange?.(true);
         registrarEvento('exibido');
       }
     };
@@ -60,7 +65,7 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
     let expiryTimer;
     const verificarFim = () => {
       const restante = FIM_CAMPANHA - Date.now();
-      if (restante <= 0) setAberto(false);
+      if (restante <= 0) { setAberto(false); onOpenChange?.(false); }
       else expiryTimer = window.setTimeout(verificarFim, Math.min(restante, 24 * 60 * 60 * 1000));
     };
     verificarFim();
@@ -70,11 +75,12 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false }
       window.clearTimeout(timer);
       window.clearTimeout(expiryTimer);
     };
-  }, [session?.user?.id, plano, loading, outroModalAberto]);
+  }, [session?.user?.id, plano, loading, outroModalAberto, onOpenChange]);
 
   const fechar = () => {
     registrarEvento('dispensou');
     setAberto(false);
+    onOpenChange?.(false);
   };
 
   const abrirCheckout = () => {

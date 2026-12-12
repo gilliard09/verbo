@@ -31,6 +31,7 @@ const EmbaixadoresPage = lazy(() => import('./pages/embaixadores'));
 import BibliaSidebar from './components/BibliaSidebar';
 import AcquisitionSourceModal from './components/AcquisitionSourceModal';
 import PlusVitalicioModal from './components/PlusVitalicioModal';
+import PlusMensalModal from './components/PlusMensalModal';
 import RotaAdmin from './components/RotaAdmin';
 import { Home, PenTool, User, Users, PlayCircle } from 'lucide-react';
 
@@ -244,6 +245,7 @@ function App() {
   const [bibliaAberta, setBibliaAberta] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [acquisitionModalOpen, setAcquisitionModalOpen] = useState(false);
+  const [vitalicioModalAberto, setVitalicioModalAberto] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
   const [splashKey, setSplashKey] = useState(0);
 
@@ -431,10 +433,18 @@ function App() {
         />
       )}
       {session && (
-        <PlusVitalicioModal
-          session={session}
-          outroModalAberto={acquisitionModalOpen}
-        />
+        <>
+          <PlusMensalModal
+            session={session}
+            acquisitionModalAberto={acquisitionModalOpen}
+            vitalicioModalAberto={vitalicioModalAberto}
+          />
+          <PlusVitalicioModal
+            session={session}
+            outroModalAberto={acquisitionModalOpen}
+            onOpenChange={setVitalicioModalAberto}
+          />
+        </>
       )}
       <SplashScreen key={splashKey} visible={splashVisible} />
     </Router>

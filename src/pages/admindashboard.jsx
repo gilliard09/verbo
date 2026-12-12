@@ -1061,7 +1061,9 @@ const AdminDashboard = () => {
           { variante: 'degrau_2', label: 'Segundo sermão → oferta' },
           { variante: 'degrau_3', label: 'Terceiro sermão → oferta' },
           { variante: 'fundador', label: 'Essencial → Plus' },
-          { variante: 'vitalicio_147', label: 'Plus Vitalício · R$ 147' },
+          { variante: 'vitalicio_147', label: 'Plus Vitalício · R$ 147 (histórico)' },
+          { variante: 'vitalicio_197_dezembro_2026', label: 'Plus Vitalício · R$ 197' },
+          { variante: 'plus_mensal_47_abertura', label: 'Plus Mensal · R$ 47/mês' },
         ];
 
         const novoRelatorio = variantes.map(({ variante, label }) => {
