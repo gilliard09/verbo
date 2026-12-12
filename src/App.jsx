@@ -436,7 +436,8 @@ function App() {
         <>
           <PlusMensalModal
             session={session}
-            outroModalAberto={acquisitionModalOpen || vitalicioModalAberto}
+            acquisitionModalAberto={acquisitionModalOpen}
+            vitalicioModalAberto={vitalicioModalAberto}
           />
           <PlusVitalicioModal
             session={session}
