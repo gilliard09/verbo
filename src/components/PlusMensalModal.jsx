@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Zap, CheckCircle2, BookOpen, GraduationCap, Infinity, ShieldCheck } from 'lucide-react';
+import { X, Zap, CheckCircle2, GraduationCap, ShieldCheck } from 'lucide-react';
 import { usePlano } from '../hooks/usePlano';
 import { CHECKOUT_PLUS } from '../constants/checkout';
 import { supabase } from '../supabaseClient';
