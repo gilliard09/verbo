@@ -27,10 +27,12 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false, 
   useEffect(() => {
     if (!CAMPANHA_ATIVA || !session?.user?.id || loading || outroModalAberto || Date.now() >= FIM_CAMPANHA) {
       setAberto(false);
+      onOpenChange?.(false);
       return undefined;
     }
     if (!['gratuito', 'fundador', 'essencial'].includes(plano)) {
       setAberto(false);
+      onOpenChange?.(false);
       return undefined;
     }
 
@@ -42,6 +44,7 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false, 
         const estado = JSON.parse(localStorage.getItem(chave) || 'null');
         if (estado?.ultimaExibicao && agora - estado.ultimaExibicao < INTERVALO_DIARIO_MS) {
           setAberto(false);
+          onOpenChange?.(false);
           return;
         }
         localStorage.setItem(chave, JSON.stringify({ ultimaExibicao: agora }));
@@ -62,7 +65,7 @@ export default function PlusVitalicioModal({ session, outroModalAberto = false, 
     let expiryTimer;
     const verificarFim = () => {
       const restante = FIM_CAMPANHA - Date.now();
-      if (restante <= 0) setAberto(false);
+      if (restante <= 0) { setAberto(false); onOpenChange?.(false); }
       else expiryTimer = window.setTimeout(verificarFim, Math.min(restante, 24 * 60 * 60 * 1000));
     };
     verificarFim();
