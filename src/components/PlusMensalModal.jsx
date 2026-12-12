@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Zap, CheckCircle2, GraduationCap, ShieldCheck } from 'lucide-react';
 import { usePlano } from '../hooks/usePlano';
 import { CHECKOUT_PLUS } from '../constants/checkout';
@@ -7,9 +7,10 @@ import { supabase } from '../supabaseClient';
 const VARIANTE = 'plus_mensal_47_abertura';
 const ATRASO_EXIBICAO_MS = 6500;
 
-export default function PlusMensalModal({ session, outroModalAberto = false }) {
+export default function PlusMensalModal({ session, acquisitionModalAberto = false, vitalicioModalAberto = false }) {
   const { plano, loading } = usePlano();
   const [aberto, setAberto] = useState(false);
+  const tentativaAberturaRef = useRef(false);
 
   const registrarEvento = (acao) => {
     const userId = session?.user?.id;
@@ -22,19 +23,22 @@ export default function PlusMensalModal({ session, outroModalAberto = false }) {
   };
 
   useEffect(() => {
-    if (!session?.user?.id || loading || outroModalAberto || plano === 'plus') {
-      setAberto(false);
+    if (!session?.user?.id || loading || plano === 'plus' || tentativaAberturaRef.current) return undefined;
+    if (acquisitionModalAberto) return undefined;
+    if (vitalicioModalAberto) {
+      tentativaAberturaRef.current = true;
       return undefined;
     }
 
     const timer = window.setTimeout(() => {
+      tentativaAberturaRef.current = true;
       if (document.visibilityState !== 'visible') return;
       setAberto(true);
       registrarEvento('exibido');
     }, ATRASO_EXIBICAO_MS);
 
     return () => window.clearTimeout(timer);
-  }, [session?.user?.id, plano, loading, outroModalAberto]);
+  }, [session?.user?.id, plano, loading, acquisitionModalAberto, vitalicioModalAberto]);
 
   const fechar = () => {
     registrarEvento('dispensou');
@@ -52,7 +56,7 @@ export default function PlusMensalModal({ session, outroModalAberto = false }) {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  if (!aberto || loading || !session?.user?.id || outroModalAberto || plano === 'plus') return null;
+  if (!aberto || loading || !session?.user?.id || acquisitionModalAberto || vitalicioModalAberto || plano === 'plus') return null;
 
   const beneficios = [
     'Sermões ilimitados no editor',
